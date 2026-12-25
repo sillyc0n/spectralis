@@ -1,0 +1,42 @@
+# Decisions
+
+**1. Three modules, not thirteen.** Only two rules need compiler enforcement today: physics knows nothing
+of Android, and storage knows nothing of UI. More modules would cost build time and enforce nothing new.
+
+**2. Compose Canvas for the bench.** It is a 2D scene of a few hundred lines. OpenGL ES would add shaders,
+context loss and text rendering for no visible gain. `BenchRenderer` keeps it replaceable. *Revisit if* a
+mid-range phone misses 60 fps with M5's dispersed beams.
+
+**3. API 26 minimum, API 37 target.** 26 gives adaptive icons without fallbacks. `compileSdk` is 37.2 because
+the current Compose libraries require it.
+
+**4. 2D physics in SI doubles.** One unit system prevents conversion bugs. 2D matches what players see and
+manipulate; its limits are listed in PHYSICS_MODEL.md.
+
+**5. Stored JSON has its own types.** Refactoring `:optics` can't corrupt saved work, at the cost of a small
+mapping layer.
+
+**6. Scenes as JSON in Room, not a table per component.** Scenes are always read and written whole, and
+the same format will serve levels.
+
+**7. No dependency injection framework.** `PhotonLabApplication` creates two objects.
+
+**8. A menu, not a bottom bar.** The bench needs the full screen. It always lists all five sections;
+those without content say so.
+
+**9. No fake light.** Every beam on screen is a segment from the tracer. Colour and glow are display only.
+
+**10. The Gradle wrapper is pinned by SHA-256.** URL validation is off because its short timeout failed on the
+redirect to GitHub; the checksum is the stronger check.
+
+**11. Trace on the main thread, once per change.** Work is capped by the tracer's limits. *Revisit* if M5's many
+wavelengths make dragging stutter.
+
+**12. The laboratory is the bench.** It fills the screen. A + button adds parts; a small bar with one slider and
+Remove appears only while a part is selected; everything else is in the ⋮ menu. Parts turn in whole degrees by a
+ring that can be grabbed anywhere, because a single handle was small and could end up off screen. The 25 mm grid
+shows only while a part is being moved. Screen readers get turning as actions on the bench.
+
+**13. Realistic drawing, honest light.** Parts are shaded and shadowed under one fixed room light, but each outline is
+exactly the housing that blocks light. Bloom and landing spots are decoration on traced beams and add no paths.
+Everything is drawn with gradients, so there are no image files and it stays sharp at any zoom.

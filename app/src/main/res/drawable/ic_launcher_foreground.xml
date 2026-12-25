@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- The five helium lines from the main menu, spaced by wavelength. -->
+    <path android:fillColor="#3A2BFF" android:pathData="M31,34h3v40h-3z" />
+    <path android:fillColor="#0084FF" android:pathData="M37,34h3v40h-3z" />
+    <path android:fillColor="#00E68A" android:pathData="M44,34h3v40h-3z" />
+    <path android:fillColor="#FFC21A" android:pathData="M59,28h5v52h-5z" />
+    <path android:fillColor="#FF2A1A" android:pathData="M76,34h3v40h-3z" />
+</vector>

@@ -1,0 +1,71 @@
+<resources>
+    <string name="app_name">Photon Lab</string>
+    <string name="tagline">Learn to control light.</string>
+    <string name="back">Back</string>
+
+    <string name="campaign">Campaign</string>
+    <string name="campaign_about">Learn optics step by step</string>
+    <string name="campaign_empty">More experiments are on the way.</string>
+    <string name="laboratory">Laboratory</string>
+    <string name="laboratory_about">Set up your own optical bench</string>
+    <string name="open_lab">Open the laboratory</string>
+    <string name="engineering">Engineering projects</string>
+    <string name="engineering_about">Design systems to a specification</string>
+    <string name="engineering_empty">There are no projects in this version yet. They will ask you to design an optical system and measure how well it performs.</string>
+    <string name="progress">Progress</string>
+    <string name="progress_about">What you can observe, explain and predict</string>
+    <string name="progress_empty">Nothing to show yet. Once there are lessons, you will see how well you can observe, explain and predict what light does.</string>
+    <string name="settings">Settings</string>
+    <string name="settings_about">Bench options and version</string>
+
+    <string name="snap_title">Snap parts to a grid</string>
+    <string name="snap_about">Positions 25 mm apart, like the holes in a real optical bench</string>
+    <string name="version">Version %1$s</string>
+    <string name="offline">Works offline. Everything stays on this device.</string>
+
+    <string name="show_angles">Show angles</string>
+    <string name="hide_angles">Hide angles</string>
+    <string name="trace_data">Show trace data</string>
+    <string name="add_part">Add a part</string>
+    <string name="laser">Laser</string>
+    <string name="mirror">Mirror</string>
+    <string name="receiver">Receiver</string>
+    <string name="block">Block</string>
+    <string name="reset">Reset bench</string>
+    <string name="fit">Show whole bench</string>
+    <string name="more">More options</string>
+    <string name="light_on">Turn light on</string>
+    <string name="light_off">Turn light off</string>
+    <string name="hide_trace_data">Hide trace data</string>
+    <string name="angle">Angle</string>
+    <string name="colour">Colour</string>
+    <string name="size">Size</string>
+    <string name="turn_left">Turn 1° anticlockwise</string>
+    <string name="turn_right">Turn 1° clockwise</string>
+    <string name="part_and_angle">%1$s  %2$s</string>
+    <string name="remove">Remove</string>
+    <string name="undo">Undo</string>
+    <string name="removed">%1$s removed</string>
+    <string name="bench_reset">Bench reset</string>
+    <string name="unreadable">Your saved bench couldn\'t be read, so this is the starting layout. The old data was kept.</string>
+
+    <string name="turn_by">Turn by %1$s</string>
+    <string name="nanometres">%1$.0f nm</string>
+    <string name="millimetres">%1$.0f mm</string>
+
+    <plurals name="bench_description">
+        <item quantity="one">Optical bench with %1$d part. %2$s</item>
+        <item quantity="other">Optical bench with %1$d parts. %2$s</item>
+    </plurals>
+    <string name="nothing_selected">Nothing selected.</string>
+    <string name="part_selected">%1$s selected.</string>
+    <string name="select_next">Select next part</string>
+
+    <string name="steer_title">Steer the beam</string>
+    <string name="steer_about">Turn a mirror to light a receiver</string>
+    <string name="steer_task">Turn the mirror until the beam enters the receiver.</string>
+    <string name="steer_how">Drag the ring around the mirror, or use − and + for small steps.</string>
+    <string name="steer_solved">The receiver is lit.</string>
+    <string name="steer_measured">The beam arrived %1$s from the dashed line and left %2$s from it, on the other side. That line is at right angles to the mirror. Turn the mirror and compare the two angles.</string>
+    <string name="start_again">Start again</string>
+</resources>

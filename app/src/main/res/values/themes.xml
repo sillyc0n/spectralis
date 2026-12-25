@@ -1,0 +1,7 @@
+<resources>
+    <color name="ground">#0F1312</color>
+    <style name="Theme.PhotonLab" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorBackground">@color/ground</item>
+    </style>
+</resources>

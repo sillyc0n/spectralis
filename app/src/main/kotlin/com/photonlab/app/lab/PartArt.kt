@@ -1,0 +1,141 @@
+package com.photonlab.app.lab
+
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.dp
+import com.photonlab.app.ui.spectralColour
+import com.photonlab.optics.Angles
+import com.photonlab.optics.LaserSource
+import com.photonlab.optics.Obstacle
+import com.photonlab.optics.OpticalComponent
+import com.photonlab.optics.PlaneMirror
+import com.photonlab.optics.Receiver
+import com.photonlab.optics.Vec2
+
+/** The room light comes from the upper left of the screen, whichever way a part is turned. */
+private val ROOM_LIGHT = Vec2(-0.6, 0.8)
+
+/** Each outline is exactly the part's housing, so what you see is what blocks light. */
+fun DrawScope.drawPart(part: OpticalComponent, origin: Offset, pixelsPerMetre: Float, arriving: Color? = null) =
+    withTransform({
+        translate(origin.x, origin.y)
+        rotate(-Angles.toDegrees(part.pose.rotation).toFloat(), Offset.Zero)
+    }) {
+        // Inside here x points the way the part faces and y points down the screen, both in pixels.
+        val art = PartArt(this, pixelsPerMetre, ROOM_LIGHT.rotated(-part.pose.rotation))
+        when (part) {
+            is LaserSource -> art.laser(spectralColour(part.wavelength))
+            is PlaneMirror -> art.mirror(part.length.toFloat())
+            is Receiver -> art.receiver(part.aperture.toFloat(), arriving)
+            is Obstacle -> art.block(part.width.toFloat(), part.height.toFloat())
+        }
+    }
+
+/** Soft and slightly below the part. Drawn for every part before any light, so it never dims a beam. */
+fun DrawScope.drawPartShadow(part: OpticalComponent, origin: Offset, pixelsPerMetre: Float) {
+    val cast = origin + Offset(2.dp.toPx(), 5.dp.toPx())
+    withTransform({
+        translate(cast.x, cast.y)
+        rotate(-Angles.toDegrees(part.pose.rotation).toFloat(), Offset.Zero)
+    }) {
+        val corners = part.housing.vertices
+        val topLeft = Offset(corners.minOf { it.x }.toFloat(), corners.minOf { it.y }.toFloat()) * pixelsPerMetre
+        val bottomRight = Offset(corners.maxOf { it.x }.toFloat(), corners.maxOf { it.y }.toFloat()) * pixelsPerMetre
+        for (grow in 1..6) {
+            val g = grow * 1.5.dp.toPx()
+            drawRoundRect(
+                Color.Black, topLeft - Offset(g, g),
+                Size(bottomRight.x - topLeft.x + 2 * g, bottomRight.y - topLeft.y + 2 * g),
+                CornerRadius(g), alpha = 0.10f,
+            )
+        }
+    }
+}
+
+private class PartArt(private val scope: DrawScope, private val scale: Float, private val light: Vec2) {
+    /** A rounded box from [left] to [right] metres along x and [half] metres either side of the axis. */
+    private fun box(left: Float, right: Float, half: Float, brush: Brush, corner: Float = 0.002f) = scope.drawRoundRect(
+        brush, Offset(left, -half) * scale, Size((right - left) * scale, 2 * half * scale), CornerRadius(corner * scale),
+    )
+
+    /** A flat machined face: brighter towards the room light, with a lit rim. */
+    private fun metal(left: Float, right: Float, half: Float, base: Color, corner: Float = 0.002f) {
+        val centre = Offset((left + right) / 2, 0f) * scale
+        val reach = maxOf(right - left, 2 * half) / 2 * scale
+        val towards = Offset(light.x.toFloat(), -light.y.toFloat()) * reach
+        fun shade(bright: Color, dark: Color) = Brush.linearGradient(listOf(bright, dark), centre + towards, centre - towards)
+        box(left, right, half, shade(lerp(base, Color.White, 0.16f), lerp(base, Color.Black, 0.30f)), corner)
+        val rim = 1.dp.value * scope.density
+        scope.drawRoundRect(
+            shade(Color.White.copy(alpha = 0.45f), Color.Black.copy(alpha = 0.35f)),
+            Offset(left * scale + rim / 2, -half * scale + rim / 2),
+            Size((right - left) * scale - rim, 2 * half * scale - rim),
+            CornerRadius(corner * scale), style = Stroke(rim),
+        )
+    }
+
+    private fun lineAcross(x: Float, half: Float, colour: Color, width: Float) =
+        scope.drawLine(colour, Offset(x, -half) * scale, Offset(x, half) * scale, width)
+
+    fun laser(hue: Color) {
+        // A cylinder on its side: the highlight runs along it and shifts towards the room light.
+        val shine = (0.5f - 0.28f * light.y.toFloat()).coerceIn(0.2f, 0.8f)
+        box(
+            -0.090f, 0f, 0.016f,
+            Brush.verticalGradient(
+                0f to Color(0xFF2A3231), shine to Color(0xFFB4C0BC), 1f to Color(0xFF1E2524),
+                startY = -0.016f * scale, endY = 0.016f * scale,
+            ),
+            corner = 0.003f,
+        )
+        // Cooling grooves, then a collar in the colour the laser emits.
+        for (i in 0..4) lineAcross(-0.080f + i * 0.005f, 0.0145f, Color.Black.copy(alpha = 0.45f), 0.0016f * scale)
+        box(-0.017f, -0.012f, 0.016f, Brush.verticalGradient(
+            0f to lerp(hue, Color.Black, 0.6f), shine to hue, 1f to lerp(hue, Color.Black, 0.7f),
+            startY = -0.016f * scale, endY = 0.016f * scale,
+        ), corner = 0f)
+        box(-0.005f, 0f, 0.006f, Brush.verticalGradient(listOf(Color(0xFF070909), Color(0xFF070909))), corner = 0.001f)
+    }
+
+    fun mirror(length: Float) {
+        val back = -PlaneMirror.THICKNESS.toFloat()
+        metal(back, 0f, length / 2, Color(0xFF3E4846), corner = 0.001f)
+        box(
+            back * 0.45f, 0f, length / 2,
+            Brush.verticalGradient(
+                0f to Color(0xFF9FB6BC), 0.3f to Color(0xFFF2FAFB), 0.5f to Color(0xFFB5CBD0),
+                0.72f to Color(0xFFEAF5F7), 1f to Color(0xFF8FA6AC),
+                startY = -length / 2 * scale, endY = length / 2 * scale,
+            ),
+            corner = 0.0005f,
+        )
+    }
+
+    fun receiver(aperture: Float, arriving: Color?) {
+        metal(-Receiver.DEPTH.toFloat(), 0f, aperture / 2 + Receiver.RIM.toFloat(), Color(0xFF4C5855), corner = 0.003f)
+        // The recess glows from its opening inwards when light arrives.
+        val dark = Color(0xFF070909)
+        box(
+            -0.014f, 0f, aperture / 2,
+            Brush.horizontalGradient(
+                listOf(arriving?.let { lerp(it, dark, 0.65f) } ?: dark, arriving ?: dark),
+                startX = -0.014f * scale, endX = 0f,
+            ),
+            corner = 0.001f,
+        )
+    }
+
+    /** Matte black, as a beam block should be. */
+    fun block(width: Float, height: Float) {
+        metal(-width / 2, width / 2, height / 2, Color(0xFF3A4341))
+        val inset = minOf(width, height) * 0.14f
+        metal(-width / 2 + inset, width / 2 - inset, height / 2 - inset, Color(0xFF232A28), corner = 0.001f)
+    }
+}
