@@ -1,5 +1,28 @@
 #!/bin/sh
 
+# SPECTRALIS: --serial <serial> chooses the device for any task that uses one. The Android plugin has no such option,
+# but it reads ANDROID_SERIAL. "gradlew wrapper" writes this file anew: put this part back after an upgrade.
+left=$#
+while [ "$left" -gt 0 ]; do
+    argument=$1
+    shift
+    left=$((left - 1))
+    case $argument in
+        --serial)
+            if [ "$left" -eq 0 ] || [ -z "$1" ]; then
+                echo "--serial needs the serial of a device. They are listed by: adb devices" >&2
+                exit 1
+            fi
+            export ANDROID_SERIAL="$1"
+            shift
+            left=$((left - 1))
+            ;;
+        --serial=?*) export ANDROID_SERIAL="${argument#--serial=}" ;;
+        *) set -- "$@" "$argument" ;;
+    esac
+done
+unset left argument
+
 #
 # Copyright © 2015 the original authors.
 #

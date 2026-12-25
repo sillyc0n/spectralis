@@ -9,6 +9,8 @@ import com.spectralis.optics.Bench
 import com.spectralis.optics.PlaneMirror
 import com.spectralis.optics.Pose
 import com.spectralis.optics.Vec2
+import com.spectralis.optics.Wavelength
+import com.spectralis.waves.WaveSetup
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -42,6 +44,21 @@ class LabStorageTest {
             assertEquals(LabSettings(snapToHoles = false), settings.settings.first())
             close()
         }
+    }
+
+    @Test fun aWaveSetupSurvivesReopeningAndDamageStartsAfresh() = runBlocking {
+        val setup = WaveSetup(Wavelength.ofNanometres(550.0), 3, 1e-6, 4e-6)
+        LabStorage(open()).run {
+            assertEquals(null, waves.load("lab"))
+            waves.save("lab", setup)
+            assertEquals("the ray bench is another thing", LoadedExperiment.None, experiments.load("lab"))
+            close()
+        }
+        val db = open()
+        assertEquals(setup, LabStorage(db).waves.load("lab"))
+        db.experiments().put(ExperimentRow("waves/lab", "damaged", 1))
+        assertEquals(null, LabStorage(db).waves.load("lab"))
+        db.close()
     }
 
     @Test fun repeatingALessonCanOnlyImproveAnAnswer() = runBlocking {

@@ -86,6 +86,8 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
         val power: Double,
         val bounces: Int,
         val ignoring: List<Surface>,
+        /** Half of a beam that met a corner. It isn't halved again before it has met a surface. */
+        val halved: Boolean = false,
     )
 
     private val surfaces = bench.components.flatMap { it.surfaces() }
@@ -135,6 +137,11 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
             segments += RaySegment(sourceId, ray.start, end, direction, wavelength, ray.power, null)
             escaped += ray.power
             return emptyList()
+        }
+
+        if (struck.atCorner && !ray.halved) {
+            val aside = Vec2(-direction.y, direction.x) * HALF_BEAM
+            return listOf(aside, -aside).map { Ray(ray.start + it, direction, ray.power / 2, ray.bounces, ray.ignoring, halved = true) }
         }
 
         val surface = struck.surface
@@ -199,7 +206,7 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
     private fun indexAt(p: Vec2, wavelength: Wavelength): Double =
         transparent.lastOrNull { it.pose.toLocal(p) in it.housing }?.material?.refractiveIndex(wavelength) ?: AIR_INDEX
 
-    private class Struck(val surface: Surface, val distance: Double, val tied: List<Surface>)
+    private class Struck(val surface: Surface, val distance: Double, val tied: List<Surface>, val atCorner: Boolean)
 
     /**
      * The first surface ahead. Surfaces are flat, so a ray can't meet the one it is leaving again before
@@ -207,6 +214,9 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
      *
      * Where surfaces coincide, as at a corner or between touching parts, they act as one: a surface that
      * ends the ray beats a mirror, and a mirror beats a boundary.
+     *
+     * At the corner of a transparent part no single face can decide. A real beam has width, and each half of
+     * it meets the face on its own side.
      */
     private fun nearest(ray: Ray): Struck? {
         val ahead = surfaces.mapNotNull { surface ->
@@ -222,7 +232,10 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
                 SurfaceAction.Refract -> 2
             }
         }
-        return Struck(surface, distance, tied.map { it.first })
+        val point = ray.start + ray.direction * distance
+        val atCorner = surface.action == SurfaceAction.Refract &&
+            tied.any { (s, _) -> minOf(s.a.distanceTo(point), s.b.distanceTo(point)) <= 2 * COINCIDENT }
+        return Struck(surface, distance, tied.map { it.first }, atCorner)
     }
 
     /** Distance along a unit [direction] to [surface], or null if the ray misses or runs parallel to it. */
@@ -252,6 +265,9 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
 
         /** How far to either side of a boundary to look for the medium there, in metres. */
         const val BESIDE = 1e-8
+
+        /** How far the halves of a beam that meets a corner run beside it, in metres. Too little to see. */
+        const val HALF_BEAM = 1e-7
     }
 }
 

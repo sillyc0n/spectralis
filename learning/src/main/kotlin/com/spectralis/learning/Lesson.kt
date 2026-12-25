@@ -4,6 +4,7 @@ import com.spectralis.optics.Angles
 import com.spectralis.optics.Bench
 import com.spectralis.optics.HitKind
 import com.spectralis.optics.TraceResult
+import com.spectralis.waves.WaveSetup
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
@@ -32,7 +33,32 @@ enum class Overlay {
 /** A condition on what the simulation found. It reads results and never works out any optics itself. */
 @Serializable
 sealed interface Objective {
-    fun isMet(light: TraceResult): Boolean
+    /** For the ray bench. */
+    fun isMet(light: TraceResult): Boolean = false
+
+    /** For the wave bench. */
+    fun isMet(waves: WaveSetup): Boolean = false
+
+    /** Neighbouring bright lines are this far apart on the screen. */
+    @Serializable
+    @SerialName("lineSpacing")
+    data class LineSpacing(val fromMillimetres: Double, val toMillimetres: Double) : Objective {
+        override fun isMet(waves: WaveSetup) = waves.lineSpacing.isBetween(fromMillimetres, toMillimetres)
+    }
+
+    /** The bright lines are sharp: darkness begins no further than this from the middle of a line. */
+    @Serializable
+    @SerialName("sharpLines")
+    data class SharpLines(val atMostMillimetres: Double) : Objective {
+        override fun isMet(waves: WaveSetup) = waves.lineHalfWidth.isBetween(0.0, atMostMillimetres)
+    }
+
+    /** The middle band of a single slit is this wide on the screen. */
+    @Serializable
+    @SerialName("bandWidth")
+    data class BandWidth(val fromMillimetres: Double, val toMillimetres: Double) : Objective {
+        override fun isMet(waves: WaveSetup) = waves.bandWidth.isBetween(fromMillimetres, toMillimetres)
+    }
 
     /** [receiver] collects at least [atLeast] watts. */
     @Serializable
@@ -87,18 +113,27 @@ sealed interface Objective {
     }
 }
 
+private fun Double?.isBetween(from: Double, to: Double) = this != null && this * 1000 in from..to
+
 sealed interface Step {
     val id: String
 
     /** The bench this step starts from; null keeps the one from the step before. */
     val scene: Bench?
+
+    /** Starts the step on the wave bench instead. Null keeps the bench from the step before, of either kind. */
+    val waves: WaveSetup?
     val overlay: Overlay
     val turnable: List<String>
     val movable: List<String>
 
+    /** What may be changed on the wave bench. */
+    val controls: List<WaveControl>
+
     data class Read(
         override val id: String, override val scene: Bench?, override val overlay: Overlay,
         override val turnable: List<String>, override val movable: List<String>,
+        override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
     ) : Step
 
     /** Reach [objective] with the light on. */
@@ -106,6 +141,7 @@ sealed interface Step {
         override val id: String, override val scene: Bench?, override val overlay: Overlay,
         override val turnable: List<String>, override val movable: List<String>,
         val objective: Objective,
+        override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
     ) : Step
 
     data class Ask(
@@ -114,6 +150,7 @@ sealed interface Step {
         val competency: Competency, val options: Int, val correct: Int,
         /** The light stays off until the right answer, so the bench confirms it instead of giving it away. */
         val dark: Boolean,
+        override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
     ) : Step
 
     /**
@@ -124,6 +161,7 @@ sealed interface Step {
         override val id: String, override val scene: Bench?, override val overlay: Overlay,
         override val turnable: List<String>, override val movable: List<String>,
         val competency: Competency, val objective: Objective,
+        override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
     ) : Step
 }
 

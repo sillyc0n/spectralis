@@ -1,13 +1,16 @@
 package com.spectralis.app
 
 import androidx.annotation.StringRes
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -15,9 +18,13 @@ import com.spectralis.app.lab.BenchRules
 import com.spectralis.app.lab.LabViewModel
 import com.spectralis.app.project.progressId
 import com.spectralis.learning.Step
+import com.spectralis.learning.RayProject
+import com.spectralis.learning.WaveProject
 import com.spectralis.optics.Pose
 import com.spectralis.optics.Prism
 import com.spectralis.optics.Vec2
+import com.spectralis.optics.Wavelength
+import com.spectralis.waves.WaveSetup
 import com.spectralis.storage.LoadedExperiment
 import com.spectralis.storage.QuestionMemory
 import kotlinx.coroutines.flow.first
@@ -72,7 +79,7 @@ class AppTest {
 
     @Test fun aDesignThatMeetsItsSpecificationIsRecorded() {
         val app = rule.activity.application as SpectralisApplication
-        val project = app.lessons.projects.first { it.id == "without-a-mirror" }
+        val project = app.lessons.projects.first { it.id == "without-a-mirror" } as RayProject
         val saved = BenchRules.of(project).experiment
         val prism = Prism("prism-1", Pose(Vec2(0.0, 0.05)))
         runBlocking { app.storage.experiments.save(saved, project.scene.plus(prism)) }
@@ -90,6 +97,65 @@ class AppTest {
         rule.waitUntil(5_000) { runCatching { rule.onNodeWithContentDescription(text(R.string.met)).assertExists() }.isSuccess }
         rule.onNodeWithText(app.lessons.done(project)).assertExists()
         rule.waitUntil(5_000) { project.progressId in runBlocking { app.storage.progress.progress.first() }.finishedLessons }
+    }
+
+    @Test fun theWaveBenchMeasuresItsPattern() {
+        val pair = WaveSetup(Wavelength.ofNanometres(600.0), 2, 1e-6, 4e-6)
+        runBlocking { (rule.activity.application as SpectralisApplication).storage.waves.save("lab", pair) }
+        open(R.string.laboratory)
+        rule.onNodeWithText(text(R.string.waves)).performClick()
+        fun lines(setup: WaveSetup) = rule.activity.getString(R.string.lines_apart, setup.lineSpacing!! * 1000)
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(lines(pair)).assertExists() }.isSuccess }
+        rule.onNodeWithText("1").performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.band_wider)).assertExists()
+        rule.onNodeWithText("5").performScrollTo().performClick()
+        rule.onNodeWithText(lines(pair)).assertExists()
+        rule.onNodeWithText(text(R.string.pause)).performScrollTo().performClick()
+        rule.onNodeWithText(text(R.string.run)).assertExists()
+    }
+
+    @Test fun hintsStayInReachWhileAPartIsSelected() {
+        val app = rule.activity.application as SpectralisApplication
+        val project = app.lessons.projects.first { it.id == "watch-the-beam" } as RayProject
+        val hints = app.lessons.hints(project)
+        // An earlier run may have left its block on the bench.
+        runBlocking { app.storage.experiments.save(BenchRules.of(project).experiment, project.scene) }
+        open(R.string.engineering)
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(app.lessons.title(project)).assertExists() }.isSuccess }
+        rule.onNodeWithText(app.lessons.title(project)).performScrollTo().performClick()
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(app.lessons.task(project)).assertExists() }.isSuccess }
+        rule.onNodeWithContentDescription(text(R.string.add_part)).performClick()
+        rule.onNodeWithText(rule.activity.getString(R.string.parts_left, text(R.string.clear_block), 1)).performClick()
+        rule.onNodeWithText(text(R.string.hint)).performClick()
+        rule.onNodeWithText(hints[0]).assertExists()
+        for (hint in hints.drop(1)) {
+            rule.onNodeWithText(text(R.string.more_help)).performScrollTo().performClick()
+            rule.onNodeWithText(hint).assertExists()
+        }
+        rule.onNodeWithText(text(R.string.more_help)).assertDoesNotExist()
+    }
+
+    @Test fun aWaveProjectSavesItsDesignAndIsRecorded() {
+        val app = rule.activity.application as SpectralisApplication
+        val project = app.lessons.projects.first { it is WaveProject } as WaveProject
+        val nearly = project.start.copy(spacing = 5e-6)
+        runBlocking { app.storage.waves.save(project.progressId, nearly) }
+        open(R.string.engineering)
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(app.lessons.title(project)).assertExists() }.isSuccess }
+        rule.onNodeWithText(app.lessons.title(project)).performScrollTo().performClick()
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(app.lessons.task(project)).assertExists() }.isSuccess }
+        // Notches are half a micrometre and start at 1.5, so this is 3 µm.
+        rule.onNodeWithContentDescription(text(R.string.slit_spacing)).performSemanticsAction(SemanticsActions.SetProgress) { it(3f) }
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(app.lessons.done(project)).assertExists() }.isSuccess }
+        rule.waitUntil(5_000) { project.progressId in runBlocking { app.storage.progress.progress.first() }.finishedLessons }
+        rule.waitUntil(5_000) { runBlocking { app.storage.waves.load(project.progressId) }?.let(project::isMet) == true }
+        rule.onNodeWithText(text(R.string.project_complete)).assertExists()
+        // Changing the design afterwards doesn't take the completion away.
+        rule.onNodeWithContentDescription(text(R.string.slit_spacing)).performSemanticsAction(SemanticsActions.SetProgress) { it(7f) }
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText("✓ " + text(R.string.completed_before)).assertExists() }.isSuccess }
+        rule.onNodeWithText(text(R.string.project_complete)).assertDoesNotExist()
+        rule.onNodeWithContentDescription(text(R.string.back)).performClick()
+        rule.waitUntil(5_000) { rule.onAllNodesWithText(text(R.string.complete), substring = true).fetchSemanticsNodes().size >= 2 }
     }
 
     @Test fun aReviewQuestionIsAskedLaterAndItsAnswerRemembered() {

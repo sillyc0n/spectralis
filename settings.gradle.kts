@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "spectralis"
 
-include(":optics", ":scenes", ":learning", ":storage", ":app")
+include(":optics", ":waves", ":scenes", ":learning", ":storage", ":app")

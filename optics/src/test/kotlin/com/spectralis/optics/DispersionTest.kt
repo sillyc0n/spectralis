@@ -92,4 +92,35 @@ class DispersionTest {
             assertEquals(t.emitted, t.received.values.sum() + t.absorbed + t.escaped + t.cutOff, 1e-15)
         }
     }
+
+    private fun atTip(degrees: Double, light: LightSource, material: Material = Material.Glass) = trace(
+        Bench(components = listOf(light, Prism("p", Pose(Vec2.Zero, Angles.toRadians(degrees)), material))),
+    )
+
+    /** On the grid of holes this is easily reached, and one face alone would let the light pass as if there were no prism. */
+    @Test fun `a beam that meets the tip of a prism is halved by its two faces`() {
+        val lamp = WhiteLamp("lamp", Pose(Vec2(-0.2, 0.0)))
+        for (degrees in listOf(0.0, 60.0, 180.0)) for (material in Material.entries) {
+            val light = atTip(degrees, lamp, material)
+            val gone = light.segments.filter { it.hit == null }
+            val straight = gone.filter { kotlin.math.abs(it.direction.y) < 1e-9 && it.direction.x > 0 }.sumOf { it.power }
+            assertTrue("$material $degrees: $straight", straight < 0.05 * light.emitted)
+            val up = gone.filter { it.direction.y > 1e-9 }.sumOf { it.power }
+            val down = gone.filter { it.direction.y < -1e-9 }.sumOf { it.power }
+            assertEquals("$material $degrees", up, down, 1e-9 * light.emitted)
+            assertEquals(light.emitted, light.received.values.sum() + light.absorbed + light.escaped + light.cutOff, 1e-12)
+        }
+    }
+
+    @Test fun `each half behaves like a beam just beside the tip`() {
+        fun colours(y: Double, up: Boolean) = trace(
+            Bench(components = listOf(WhiteLamp("lamp", Pose(Vec2(-0.2, y))), Prism("p", Pose(Vec2.Zero, Angles.toRadians(180.0))))),
+        ).segments.filter { it.hit == null && it.power > 1e-5 && (it.direction.y > 0) == up }.map { it.direction.angle }.distinctBy { Math.round(it * 1e9) }.sorted()
+        for (up in listOf(true, false)) {
+            val tip = colours(0.0, up)
+            val beside = colours(if (up) -1e-4 else 1e-4, up) + colours(if (up) 1e-4 else -1e-4, up)
+            assertTrue("a spectrum", tip.size >= 31 && tip.last() - tip.first() > Angles.toRadians(1.0))
+            for (angle in tip) assertTrue("$angle", beside.any { kotlin.math.abs(it - angle) < 1e-6 })
+        }
+    }
 }

@@ -60,3 +60,24 @@ Coefficients are in `Material.kt`. They were taken from the refractiveindex.info
 
 These indices are measured in air, and we treat air as 1, so they are used as they are. The difference between
 wavelength in air and in vacuum (0.03%) is ignored in them; it changes n by about 0.00001.
+
+## Waves
+
+The wave bench is a separate model. Rays never interfere, and waves never meet mirrors or glass.
+
+- **Setting:** a plane wave of one wavelength meets a thin, black plate head on. Its 1 to 5 equal slits are very long,
+  so the problem has two dimensions. The screen is flat and 1 m away.
+- **Field near the plate:** the first Rayleigh–Sommerfeld integral in two dimensions,
+  u(x, y) = ∫ (ikx / 2r) H₁⁽¹⁾(kr) dy′ over the openings, with the first two terms of H₁ for large kr. The grid is
+  0.0625 µm. The first 0.25 µm behind the plate, where that form fails, are covered by the drawing of the plate.
+- **On the screen** (Fraunhofer): brightness ∝ (sin β / β)² · (sin Nγ / N sin γ)² · cos³θ, with β = πa sin θ / λ and
+  γ = πd sin θ / λ. Tests compare it with the integral at 1 m.
+- Bright lines: d sin θ = mλ. First dark place of one slit: a sin θ = λ. Lessons quote the small-angle rule, λL/d,
+  which is up to 3% low for the settings they ask for; their targets allow for that.
+
+Idealisations: scalar waves (no polarisation), slits no narrower than 1 µm, since narrower ones depend on the plate's
+material; perfectly coherent light; the plate reflects nothing.
+
+Display only: crests are bright, and troughs and calm places dark; weak waves are brightened; the motion is about 600
+million million times slower than light. The strip and the curve are scaled to the middle of the pattern, so opening
+more slits doesn't show as more light there.

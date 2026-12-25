@@ -14,6 +14,7 @@ kotlin {
 
 dependencies {
     api(project(":optics"))
+    api(project(":waves"))
     implementation(libs.serialization.json)
     testImplementation(libs.junit)
 }

@@ -88,3 +88,34 @@ new id as another app, so progress in the old one stays there. The id can't chan
 **29. Releases are built and signed on GitHub from a version tag,** with a key of their own. The version comes from the
 tag only. Gradle never sees the key: a separate step signs the finished file. Builds signed with a debug key can't be
 updated by a release and must be uninstalled first.
+
+**30. Waves have their own bench.** Slits a few micrometres wide and mirrors a few centimetres wide don't fit on one
+picture, and a wave simulation of the whole bench would need about 10¹² points. Showing interference by a trick in
+the ray tracer would have been false.
+
+**31. The field is summed, not stepped through time.** The sum over a slit is the difference of two stored running
+sums, so moving a slider costs a few milliseconds. Time stepping would need a warm-up after every change.
+
+**32. The picture and the screen share directions.** The strip shows just the part of the screen that the right edge of
+the picture points at, so bright directions meet bright lines.
+
+**33. `--serial` is handled by `gradlew`,** which sets `ANDROID_SERIAL`. The Android plugin's tasks have no such option
+and Gradle won't let another type of task take their name. An upgrade of the wrapper writes `gradlew` anew, so that part
+must be put back then.
+
+**34. Wave setups are saved in the table of experiments,** under `waves/…`, with a format of their own. A new table would
+have needed a new database version for four numbers.
+
+**35. Specifications came from a search with the engine,** not from guesses: list what works, then set limits that leave
+several designs but not the careless ones. The search dropped one idea, an even split at a steep angle, because the
+blocks are too short for it.
+
+**36. Projects have several hints, and the last gives a design away.** One vague hint left a player stuck on *Watch the
+beam*, where a block as it comes is too thick at every angle. `ProjectTest` checks that the settings in the hints work.
+
+**37. A ray that meets a corner is halved.** Moving the lamps off the grid would have hidden the fault in some scenes; the
+laboratory lets parts be put anywhere, so it is solved in the engine.
+
+**38. The bench says why light stays white.** A prism at 0° or of diamond only reflects light inside itself, and white light
+leaves white. That is right, but it looked like a fault. So in projects with white light a new prism comes turned to
+65°, where glass and flint both spread colours, and a line above the bench says what the prism does (`prismEffect`).

@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "chapter": "waves",
+  "id": "one-slit",
+  "concept": "diffraction",
+  "mathematics": [
+    "proportion"
+  ],
+  "prerequisites": [
+    "two-slits"
+  ],
+  "steps": [
+    {
+      "type": "do",
+      "id": "narrow",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 1,
+        "widthMicrometres": 5.0,
+        "spacingMicrometres": 6.0
+      },
+      "controls": [
+        "width"
+      ],
+      "objective": {
+        "type": "bandWidth",
+        "fromMillimetres": 600.0,
+        "toMillimetres": 2000.0
+      }
+    },
+    {
+      "type": "ask",
+      "id": "saw",
+      "competency": "observation",
+      "options": 3,
+      "correct": 0
+    },
+    {
+      "type": "ask",
+      "id": "why",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 1,
+        "widthMicrometres": 3.0,
+        "spacingMicrometres": 6.0
+      },
+      "competency": "explanation",
+      "options": 3,
+      "correct": 1
+    },
+    {
+      "type": "predict",
+      "id": "set",
+      "waves": {
+        "nanometres": 500.0,
+        "slits": 1,
+        "widthMicrometres": 2.0,
+        "spacingMicrometres": 7.0
+      },
+      "controls": [
+        "width"
+      ],
+      "competency": "prediction",
+      "objective": {
+        "type": "bandWidth",
+        "fromMillimetres": 165.0,
+        "toMillimetres": 256.0
+      }
+    }
+  ]
+}

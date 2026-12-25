@@ -5,6 +5,8 @@ import androidx.room.Room
 import com.spectralis.optics.Bench
 import com.spectralis.scenes.SceneCodec
 import com.spectralis.scenes.UnreadableSceneException
+import com.spectralis.scenes.WaveCodec
+import com.spectralis.waves.WaveSetup
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -23,6 +25,13 @@ sealed interface LoadedExperiment {
 interface ExperimentRepository {
     suspend fun load(id: String): LoadedExperiment
     suspend fun save(id: String, bench: Bench)
+}
+
+/** Setups of the wave bench. */
+interface WaveRepository {
+    /** Null if nothing readable is saved. A setup is four choices, so a damaged one isn't worth keeping aside. */
+    suspend fun load(id: String): WaveSetup?
+    suspend fun save(id: String, waves: WaveSetup)
 }
 
 interface SettingsRepository {
@@ -68,6 +77,19 @@ class LabStorage internal constructor(private val db: LabDatabase) {
 
         override suspend fun save(id: String, bench: Bench) =
             db.experiments().put(ExperimentRow(id, SceneCodec.encode(bench), System.currentTimeMillis()))
+    }
+
+    val waves: WaveRepository = object : WaveRepository {
+        private fun key(id: String) = "waves/$id"
+
+        override suspend fun load(id: String): WaveSetup? = try {
+            db.experiments().find(key(id))?.let { WaveCodec.decode(it.scene) }
+        } catch (_: UnreadableSceneException) {
+            null
+        }
+
+        override suspend fun save(id: String, waves: WaveSetup) =
+            db.experiments().put(ExperimentRow(key(id), WaveCodec.encode(waves), System.currentTimeMillis()))
     }
 
     val settings: SettingsRepository = object : SettingsRepository {

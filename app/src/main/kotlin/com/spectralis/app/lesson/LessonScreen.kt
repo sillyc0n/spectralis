@@ -19,6 +19,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
@@ -37,6 +40,9 @@ import com.spectralis.app.ui.AngleStepper
 import com.spectralis.app.ui.BenchLayout
 import com.spectralis.app.ui.LabColours
 import com.spectralis.app.ui.TopBar
+import com.spectralis.app.wave.WaveControls
+import com.spectralis.app.wave.WaveReadout
+import com.spectralis.app.wave.WaveView
 import com.spectralis.learning.LessonCatalog
 import com.spectralis.learning.Phase
 import com.spectralis.learning.Step
@@ -45,6 +51,7 @@ import com.spectralis.learning.Step
 fun LessonScreen(catalog: LessonCatalog, model: LessonViewModel, onClose: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val session = state.session
+    var running by rememberSaveable { mutableStateOf(true) }
     val parts = session.bench.components.size
     val description = pluralStringResource(R.plurals.bench_description, parts, parts, "")
 
@@ -59,14 +66,16 @@ fun LessonScreen(catalog: LessonCatalog, model: LessonViewModel, onClose: () -> 
             }
             BenchLayout(
                 bench = {
-                    BenchView(
+                    val waves = session.waves
+                    if (waves != null) WaveView(waves, session.lightOn, running, it)
+                    else BenchView(
                         state.asBenchState(), session.bench, session.light, model,
                         it.semantics { contentDescription = description },
                     )
                 },
                 panel = { modifier ->
                     // A new step starts at the top of its text.
-                    key(session.stepIndex) { Guide(catalog, state, model, onClose, modifier) }
+                    key(session.stepIndex) { Guide(catalog, state, model, running, { running = it }, onClose, modifier) }
                 },
             )
         }
@@ -78,6 +87,8 @@ private fun Guide(
     catalog: LessonCatalog,
     state: LessonState,
     model: LessonViewModel,
+    running: Boolean,
+    onRunning: (Boolean) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier,
 ) = Column(modifier.background(LabColours.Panel).padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -86,6 +97,11 @@ private fun Guide(
     val step = session.step
     val working = session.phase != Phase.Solved
 
+    // Above the text, whose length changes when a step is solved: a slider mustn't move under the finger.
+    if (step.controls.isNotEmpty()) session.waves?.let { waves ->
+        WaveControls(waves, step.controls, model::adjust)
+        WaveReadout(waves, session.lightOn, running, onRunning)
+    }
     Column(
         Modifier.weight(1f).verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -122,6 +138,7 @@ private fun Guide(
                 }
             }
         }
+        if (step.controls.isEmpty()) session.waves?.let { WaveReadout(it, session.lightOn, running, onRunning) }
         val turning = state.turning
         if (turning != null && step !is Step.Ask) {
             session.bench[turning]?.let {

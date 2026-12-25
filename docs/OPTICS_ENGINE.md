@@ -35,6 +35,8 @@ In debug builds, *Show trace data* in the laboratory's ⋮ menu shows these valu
   ray can't meet twice in a row. **Curved surfaces will need a new rule.**
 - **Which medium:** at a boundary the tracer looks 10⁻⁸ m to each side to find the material there. So blocks that
   touch share one boundary, and two touching blocks of the same glass act as one.
+- **Corners of transparent parts** halve a ray: each half goes on 10⁻⁷ m to one side and meets the face there, as the
+  halves of a real, narrow beam do. One face alone would let light pass a prism's tip as if there were no prism.
 - **Coincident surfaces** (within 10⁻¹¹ m, as at a corner) act as one: a surface that ends the ray beats a mirror,
   and a mirror beats a boundary.
 - **Light from inside an opaque part** is absorbed. A laser may shine from inside a transparent one.

@@ -73,6 +73,13 @@ Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<
 Loading checks versions, references, options, prerequisites and that every text exists. Tests then play each
 lesson, so an unsolvable step can't ship.
 
+### Steps on the wave bench
+
+Instead of `scene`, a step may have `"waves": { "nanometres", "slits", "widthMicrometres", "spacingMicrometres" }`, and
+instead of `turnable` and `movable`, `"controls"`: any of `colour`, `slits`, `width`, `spacing`. Like a scene, it is kept
+by the steps that follow. Objectives there are `lineSpacing` and `bandWidth` (`fromMillimetres`, `toMillimetres`) and
+`sharpLines` (`atMostMillimetres`, from the middle of a line to the dark).
+
 ## Review questions, version 1
 
 `review.json` lists `{ "lesson": "<id>", "step": { … } }`. The step is an `ask` or `predict` as above, always with its own
@@ -84,16 +91,25 @@ scene. Its texts use `review` as the lesson id. **Never change a question's id:*
 
 | Field | Meaning |
 |---|---|
+| `type` | `rays` or `waves` |
 | `id` | Never change it: saved designs and progress refer to it |
 | `scene` | A scene as above. Everything in it is fixed equipment |
 | `parts` | How many of each the player may add: `mirror`, `darkBlock`, `clearBlock`, `prism` |
 | `mirrorReflectance` | The share of light the supplied mirrors reflect; 1 if left out |
+| `prismDegrees` | How a supplied prism is turned when it is added; 0 if left out |
 | `requirements` | All must be met at once |
 
 A requirement is `{ "type": "power", "receiver", "atLeast", "atMost"? }` in watts, or `{ "type": "purity", "receiver",
 "fromNanometres", "toNanometres", "atLeast" }`, the share of the arriving power within those wavelengths.
 
-Texts are `project.<id>.title`, `.about`, `.task`, `.hint`, `.done`, and `.need.0`… for each requirement.
+A project of type `waves` has `waves` and `controls`, as in a lesson step, instead of `scene`, `parts` and
+`mirrorReflectance`. Its requirements are `brightness` (`atMillimetres`) and `lineBrightness` (`order`), both compared
+with the middle and with `atLeast` or `atMost`; `firstLine` (`fromMillimetres`, `toMillimetres`); `colourGap`
+(`shortNanometres`, `longNanometres`, `atLeastMillimetres`); and `lineHalfWidth` (`nanometres`, `atMostMillimetres`).
+Give limits in whole per cent and millimetres, because that is how they are shown.
 
-`ProjectTest` needs a reference design for every project. It must use grid holes and whole degrees, and still work
+Texts are `project.<id>.title`, `.about`, `.task`, `.done`, `.need.0`… for each requirement, and at least
+three hints, `.hint.0`, `.hint.1`…, of which the last names a design that works.
+
+`ProjectTest` needs a reference design for every ray project, and tries every setting of a wave project. It must use grid holes and whole degrees, and still work
 with any one part turned a degree too far. A saved design is dropped if the project's equipment has since changed.

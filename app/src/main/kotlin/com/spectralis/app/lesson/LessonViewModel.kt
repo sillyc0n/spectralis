@@ -11,6 +11,7 @@ import com.spectralis.learning.Lesson
 import com.spectralis.learning.LessonSession
 import com.spectralis.optics.Bench
 import com.spectralis.optics.Vec2
+import com.spectralis.waves.WaveSetup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,6 +57,7 @@ class LessonViewModel(
         act { s -> s.bench[id]?.let { s.turn(id, turnedByTenths(it.pose.rotation, degrees)) } ?: s }
     }
 
+    fun adjust(to: WaveSetup) = act { it.adjust(to) }
     fun choose(option: Int) = act { it.choose(option) }
     fun switchLightOn() = act { it.switchLightOn() }
     fun showHint() = act { it.showHint() }

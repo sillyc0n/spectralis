@@ -142,12 +142,13 @@ fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = 
         actions()
     }
 
+/** Content that isn't [ready] must wait here: scrolling an empty page would forget where the reader was. */
 @Composable
-fun SectionPage(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) =
+fun SectionPage(@StringRes title: Int, onBack: () -> Unit, ready: Boolean = true, content: @Composable () -> Unit) =
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding()) {
             TopBar(title, onBack)
-            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+            if (ready) Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Column(Modifier.widthIn(max = 600.dp).padding(24.dp)) { content() }
             }
         }

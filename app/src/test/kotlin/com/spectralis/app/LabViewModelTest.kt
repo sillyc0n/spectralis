@@ -5,6 +5,7 @@ import com.spectralis.app.lab.LabEvent
 import com.spectralis.app.lab.LabViewModel
 import com.spectralis.app.lab.PartKind
 import com.spectralis.learning.LessonCatalog
+import com.spectralis.learning.RayProject
 import com.spectralis.optics.Angles
 import com.spectralis.optics.Bench
 import com.spectralis.optics.PlaneMirror
@@ -111,7 +112,7 @@ class LabViewModelTest {
     }
 
     @Test fun `a project protects its equipment and limits its parts`() = runTest(dispatcher) {
-        val project = LessonCatalog.load("en").projects.first()
+        val project = LessonCatalog.load("en").projects.first() as RayProject
         val model = LabViewModel(repository, flowOf(LabSettings()), backgroundScope, BenchRules.of(project)).also { runCurrent() }
         fun bench() = model.state.value.bench!!
         model.select("wall")
@@ -130,7 +131,7 @@ class LabViewModelTest {
     }
 
     @Test fun `a saved project with outdated equipment starts afresh`() = runTest(dispatcher) {
-        val project = LessonCatalog.load("en").projects.first()
+        val project = LessonCatalog.load("en").projects.first() as RayProject
         repository.stored = LoadedExperiment.Found(LabViewModel.startingBench())
         val model = LabViewModel(repository, flowOf(LabSettings()), backgroundScope, BenchRules.of(project)).also { runCurrent() }
         assertEquals(project.scene, model.state.value.bench)

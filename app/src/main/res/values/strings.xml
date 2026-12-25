@@ -91,10 +91,35 @@
     <string name="prediction_about">Say what it will do before you see it</string>
 
     <string name="engineering_intro">Each project gives you equipment, a few parts and a specification. The bench measures your design as you build it. There is more than one good answer.</string>
-    <string name="projects_finished">Projects finished: %1$d of %2$d</string>
+    <string name="projects_finished">Projects complete: %1$d of %2$d</string>
     <string name="parts_left">%1$s ×%2$d</string>
     <string name="at_least">at least %1$s</string>
+    <string name="at_most">at most %1$s</string>
     <string name="between">%1$s to %2$s</string>
+    <string name="prism_none">Add a prism to spread the colours.</string>
+    <string name="prism_missed">The light misses the prism. Move it into the beam.</string>
+    <string name="prism_spreads">The prism spreads the colours.</string>
+    <string name="prism_white">Still white: reflected inside the prism. Turn it.</string>
+    <string name="prism_dense">Still white: too dense a material. Try another.</string>
+    <string name="project_complete">Project complete</string>
+    <string name="complete">Complete</string>
+    <string name="completed_before">Completed before</string>
+    <string name="requirements_met">Met: %1$d of %2$d</string>
     <string name="met">Met</string>
     <string name="not_met">Not met</string>
+
+    <string name="waves">Waves</string>
+    <string name="wave_bench">Wave bench</string>
+    <string name="wave_scale">5 µm</string>
+    <string name="wave_screen">screen, 1 m away</string>
+    <string name="wave_dark">The light is off</string>
+    <string name="lines_apart">Bright lines %1$.0f mm apart</string>
+    <string name="band_wide">Bright band %1$.0f mm wide</string>
+    <string name="band_wider">Bright band wider than the screen</string>
+    <string name="pause">Pause</string>
+    <string name="run">Run</string>
+    <string name="slits">Slits</string>
+    <string name="slit_width">Slit width</string>
+    <string name="slit_spacing">Slits apart</string>
+    <string name="micrometres">%1$.1f µm</string>
 </resources>

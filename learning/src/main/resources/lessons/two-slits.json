@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "chapter": "waves",
+  "id": "two-slits",
+  "concept": "interference",
+  "mathematics": [],
+  "prerequisites": [
+    "pick-a-colour"
+  ],
+  "steps": [
+    {
+      "type": "read",
+      "id": "waves",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 1,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 4.0
+      }
+    },
+    {
+      "type": "do",
+      "id": "second",
+      "controls": [
+        "slits"
+      ],
+      "objective": {
+        "type": "lineSpacing",
+        "fromMillimetres": 100,
+        "toMillimetres": 200
+      }
+    },
+    {
+      "type": "ask",
+      "id": "dark",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 4.0
+      },
+      "competency": "observation",
+      "options": 3,
+      "correct": 1
+    },
+    {
+      "type": "ask",
+      "id": "why",
+      "competency": "explanation",
+      "options": 3,
+      "correct": 2
+    }
+  ]
+}

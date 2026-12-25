@@ -105,13 +105,15 @@ private val Material.label: Int
 /** What a project adds to the workbench. Both get the light, or null while it is off. */
 class TaskPanels(
     /** Always in view. Its height must not change while parts are being moved. */
-    val status: @Composable (TraceResult?) -> Unit,
+    val status: @Composable (Bench, TraceResult?) -> Unit,
     /** Shown while no part is selected. */
     val brief: @Composable (TraceResult?) -> Unit,
+    /** Opens a hint in the brief; null if there is nothing left to solve. */
+    val help: (TraceResult?) -> (() -> Unit)?,
 )
 
 @Composable
-fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: TaskPanels? = null) {
+fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: TaskPanels? = null, onWaves: (() -> Unit)? = null) {
     val state by model.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     var showData by rememberSaveable { mutableStateOf(false) }
@@ -127,8 +129,8 @@ fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: Task
             } else {
                 Modifier.fillMaxWidth()
             }
+            val light = remember(state.bench, state.lightOn) { state.bench?.takeIf { state.lightOn }?.let { trace(it) } }
             state.bench?.let { bench ->
-                val light = remember(bench, state.lightOn) { if (state.lightOn) trace(bench) else null }
                 val selection: @Composable () -> Unit = {
                     if (showData) TraceData(light, Modifier.fillMaxWidth().height(240.dp))
                     else state.selected?.let { SelectionBar(it, model) }
@@ -137,7 +139,7 @@ fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: Task
                     // Nothing may cover the bench or change its size here: the whole of it matters to the task,
                     // and selecting a part happens in the middle of a drag.
                     Column(Modifier.padding(top = 64.dp, start = 12.dp, end = 12.dp, bottom = 8.dp)) {
-                        task.status(light)
+                        task.status(bench, light)
                         DescribedBench(state, bench, light, model, Modifier.fillMaxWidth().weight(1f))
                         Box(Modifier.fillMaxWidth().height(CONTROLS_HEIGHT)) {
                             if (showData || state.selected != null) selection() else task.brief(light)
@@ -153,7 +155,7 @@ fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: Task
                             controls.align(Alignment.TopStart).padding(start = 12.dp, end = 12.dp, top = 64.dp),
                             Arrangement.spacedBy(12.dp),
                         ) {
-                            task.status(light)
+                            task.status(bench, light)
                             Box(Modifier.height(320.dp)) { task.brief(light) }
                         }
                     }
@@ -167,7 +169,14 @@ fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: Task
                     }
                 }
             }
-            TopBar(title, onBack) { MoreMenu(state, model, showData) { showData = it } }
+            TopBar(title, onBack) {
+                // The controls of a selected part take the place of the brief, and of the hints in it.
+                if (!wide && state.selected != null) task?.help(light)?.let { help ->
+                    TextButton({ model.select(null); help() }) { Text(stringResource(R.string.hint)) }
+                }
+                onWaves?.let { TextButton(it) { Text(stringResource(R.string.waves)) } }
+                MoreMenu(state, model, showData) { showData = it }
+            }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
         }
     }

@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "projects": [
     {
+      "type": "rays",
       "id": "over-the-wall",
       "scene": {
         "schemaVersion": 3,
@@ -49,6 +50,98 @@
       ]
     },
     {
+      "type": "rays",
+      "id": "two-rooms",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.225,
+            "y": 0,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "receiver",
+            "id": "lower",
+            "x": 0.225,
+            "y": 0,
+            "rotation": 3.1415926536,
+            "aperture": 0.06
+          },
+          {
+            "type": "receiver",
+            "id": "upper",
+            "x": 0.225,
+            "y": 0.2,
+            "rotation": 3.1415926536,
+            "aperture": 0.06
+          }
+        ]
+      },
+      "parts": {
+        "clearBlock": 1,
+        "mirror": 1
+      },
+      "mirrorReflectance": 0.95,
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "lower",
+          "atLeast": 0.0006
+        },
+        {
+          "type": "power",
+          "receiver": "upper",
+          "atLeast": 0.00025
+        }
+      ]
+    },
+    {
+      "type": "rays",
+      "id": "sidestep",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.225,
+            "y": 0,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.225,
+            "y": -0.03,
+            "rotation": 3.1415926536,
+            "aperture": 0.012
+          }
+        ]
+      },
+      "parts": {
+        "clearBlock": 1
+      },
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.00094
+        }
+      ]
+    },
+    {
+      "type": "rays",
       "id": "without-a-mirror",
       "scene": {
         "schemaVersion": 3,
@@ -87,6 +180,83 @@
       ]
     },
     {
+      "type": "rays",
+      "id": "light-pipe",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.25,
+            "y": -0.25,
+            "rotation": 1.5707963268,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "glassBlock",
+            "id": "pipe",
+            "x": 0.05,
+            "y": 0.1,
+            "rotation": 0.0,
+            "material": "glass",
+            "width": 0.3,
+            "height": 0.03
+          },
+          {
+            "type": "obstacle",
+            "id": "post",
+            "x": -0.19,
+            "y": 0.1,
+            "rotation": 0.0,
+            "width": 0.03,
+            "height": 0.03
+          },
+          {
+            "type": "obstacle",
+            "id": "over",
+            "x": 0.05,
+            "y": 0.21,
+            "rotation": 0.0,
+            "width": 0.03,
+            "height": 0.186
+          },
+          {
+            "type": "obstacle",
+            "id": "under",
+            "x": 0.05,
+            "y": -0.108,
+            "rotation": 0.0,
+            "width": 0.03,
+            "height": 0.38
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.23,
+            "y": 0.1,
+            "rotation": 3.1415926536,
+            "aperture": 0.07
+          }
+        ]
+      },
+      "parts": {
+        "mirror": 1
+      },
+      "mirrorReflectance": 0.95,
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.0008
+        }
+      ]
+    },
+    {
+      "type": "rays",
       "id": "watch-the-beam",
       "scene": {
         "schemaVersion": 3,
@@ -138,6 +308,7 @@
       ]
     },
     {
+      "type": "rays",
       "id": "two-colours",
       "scene": {
         "schemaVersion": 3,
@@ -176,6 +347,7 @@
         "mirror": 1
       },
       "mirrorReflectance": 0.95,
+      "prismDegrees": 65.0,
       "requirements": [
         {
           "type": "power",
@@ -200,6 +372,137 @@
           "fromNanometres": 580,
           "toNanometres": 700,
           "atLeast": 0.9
+        }
+      ]
+    },
+    {
+      "type": "rays",
+      "id": "only-green",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "whiteLamp",
+            "id": "lamp",
+            "x": -0.2,
+            "y": 0.2,
+            "rotation": 0.0,
+            "power": 0.001
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.168,
+            "y": -0.182,
+            "rotation": 1.9373154697,
+            "aperture": 0.09
+          }
+        ]
+      },
+      "parts": {
+        "prism": 1,
+        "darkBlock": 2
+      },
+      "prismDegrees": 65.0,
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.00012
+        },
+        {
+          "type": "purity",
+          "receiver": "receiver",
+          "fromNanometres": 490,
+          "toNanometres": 580,
+          "atLeast": 0.9
+        }
+      ]
+    },
+    {
+      "type": "waves",
+      "id": "protect-the-sensor",
+      "waves": {
+        "nanometres": 550.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 5.0
+      },
+      "controls": [
+        "slits",
+        "spacing"
+      ],
+      "requirements": [
+        {
+          "type": "brightness",
+          "atMillimetres": 100.0,
+          "atMost": 0.03
+        },
+        {
+          "type": "brightness",
+          "atMillimetres": 200.0,
+          "atLeast": 0.45
+        }
+      ]
+    },
+    {
+      "type": "waves",
+      "id": "cancel-a-line",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 6.0
+      },
+      "controls": [
+        "width",
+        "spacing"
+      ],
+      "requirements": [
+        {
+          "type": "firstLine",
+          "fromMillimetres": 100.0,
+          "toMillimetres": 160.0
+        },
+        {
+          "type": "lineBrightness",
+          "order": 1,
+          "atLeast": 0.35
+        },
+        {
+          "type": "lineBrightness",
+          "order": 2,
+          "atMost": 0.02
+        }
+      ]
+    },
+    {
+      "type": "waves",
+      "id": "tell-colours-apart",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 4.0
+      },
+      "controls": [
+        "colour",
+        "slits",
+        "spacing"
+      ],
+      "requirements": [
+        {
+          "type": "colourGap",
+          "shortNanometres": 500.0,
+          "longNanometres": 600.0,
+          "atLeastMillimetres": 35.0
+        },
+        {
+          "type": "lineHalfWidth",
+          "nanometres": 600.0,
+          "atMostMillimetres": 55.0
         }
       ]
     }

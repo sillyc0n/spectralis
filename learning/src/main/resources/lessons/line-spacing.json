@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "chapter": "waves",
+  "id": "line-spacing",
+  "concept": "interference",
+  "mathematics": [
+    "proportion"
+  ],
+  "prerequisites": [
+    "two-slits"
+  ],
+  "steps": [
+    {
+      "type": "do",
+      "id": "colour",
+      "waves": {
+        "nanometres": 450.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 4.0
+      },
+      "controls": [
+        "colour"
+      ],
+      "objective": {
+        "type": "lineSpacing",
+        "fromMillimetres": 160,
+        "toMillimetres": 200
+      }
+    },
+    {
+      "type": "ask",
+      "id": "wave",
+      "competency": "observation",
+      "options": 3,
+      "correct": 0
+    },
+    {
+      "type": "do",
+      "id": "closer",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 6.0
+      },
+      "controls": [
+        "spacing"
+      ],
+      "objective": {
+        "type": "lineSpacing",
+        "fromMillimetres": 200,
+        "toMillimetres": 500
+      }
+    },
+    {
+      "type": "predict",
+      "id": "set",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 7.0
+      },
+      "controls": [
+        "spacing"
+      ],
+      "competency": "prediction",
+      "objective": {
+        "type": "lineSpacing",
+        "fromMillimetres": 130,
+        "toMillimetres": 176
+      }
+    }
+  ]
+}

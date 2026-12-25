@@ -24,11 +24,18 @@ import com.spectralis.app.lesson.ProgressScreen
 import com.spectralis.app.lesson.due
 import com.spectralis.app.lesson.memory
 import com.spectralis.app.project.EngineeringScreen
-import com.spectralis.app.project.ProjectScreen
+import com.spectralis.app.project.RayProjectScreen
+import com.spectralis.app.project.WaveProjectScreen
 import com.spectralis.app.project.progressId
 import com.spectralis.app.ui.MainMenuScreen
 import com.spectralis.app.ui.SettingsScreen
+import com.spectralis.app.wave.WAVE_LAB
+import com.spectralis.app.wave.WaveLabStart
+import com.spectralis.app.wave.WaveScreen
+import com.spectralis.app.wave.WaveViewModel
+import com.spectralis.learning.RayProject
 import com.spectralis.learning.ReviewSchedule
+import com.spectralis.learning.WaveProject
 import com.spectralis.optics.Wavelength
 import com.spectralis.storage.Answer
 import com.spectralis.storage.LabSettings
@@ -50,6 +57,7 @@ private const val MENU = "Menu"
 private const val LESSON = "Lesson"
 private const val REVIEW = "Review"
 private const val PROJECT = "Project"
+private const val WAVES = "Waves"
 
 @Composable
 fun SpectralisNavigation(app: SpectralisApplication) {
@@ -108,14 +116,24 @@ fun SpectralisNavigation(app: SpectralisApplication) {
         composable("$PROJECT/{id}") { entry ->
             val id = entry.arguments?.getString("id")
             val project = app.lessons.projects.find { it.id == id } ?: return@composable
-            val model = viewModel {
-                LabViewModel(app.storage.experiments, app.storage.settings.settings, app.scope, BenchRules.of(project))
+            val progress by app.storage.progress.progress.collectAsState(initial = null as Progress?)
+            val completed = project.progressId in progress?.finishedLessons.orEmpty()
+            val onMet: () -> Unit = { app.scope.launch { app.storage.progress.finishLesson(project.progressId) } }
+            val toList: () -> Unit = { nav.popBackStack(Section.Engineering.name, inclusive = false) }
+            when (project) {
+                is RayProject -> {
+                    val model = viewModel {
+                        LabViewModel(app.storage.experiments, app.storage.settings.settings, app.scope, BenchRules.of(project))
+                    }
+                    RayProjectScreen(app.lessons, project, model, completed, onMet, toList)
+                }
+                is WaveProject -> {
+                    val model = viewModel {
+                        WaveViewModel(app.storage.waves, project.progressId, project.start, app.scope, project::accepts)
+                    }
+                    WaveProjectScreen(app.lessons, project, model, completed, onMet, toList)
+                }
             }
-            ProjectScreen(
-                app.lessons, project, model,
-                onMet = { app.scope.launch { app.storage.progress.finishLesson(project.progressId) } },
-                onBack = { nav.popBackStack(Section.Engineering.name, inclusive = false) },
-            )
         }
         composable(Section.Progress.name) {
             val progress by app.storage.progress.progress.collectAsState(initial = null as Progress?)
@@ -125,7 +143,11 @@ fun SpectralisNavigation(app: SpectralisApplication) {
             val model = viewModel {
                 LabViewModel(app.storage.experiments, app.storage.settings.settings, app.scope)
             }
-            LabScreen(model, stringResource(R.string.laboratory), back)
+            LabScreen(model, stringResource(R.string.laboratory), back, onWaves = { nav.navigate(WAVES) { launchSingleTop = true } })
+        }
+        composable(WAVES) {
+            val model = viewModel { WaveViewModel(app.storage.waves, WAVE_LAB, WaveLabStart, app.scope) }
+            WaveScreen(model) { nav.popBackStack(Section.Laboratory.name, inclusive = false) }
         }
         composable(Section.Settings.name) {
             val settings by app.storage.settings.settings.collectAsState(initial = null as LabSettings?)

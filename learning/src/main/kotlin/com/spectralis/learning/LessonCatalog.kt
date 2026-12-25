@@ -5,8 +5,10 @@ import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.PlaneMirror
 import com.spectralis.optics.Receiver
 import com.spectralis.optics.TransparentComponent
+import com.spectralis.optics.Wavelength
 import com.spectralis.scenes.SceneCodec
 import com.spectralis.scenes.UnreadableSceneException
+import com.spectralis.waves.WaveSetup
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -26,7 +28,9 @@ class LessonCatalog(
     fun title(project: Project) = text("project.${project.id}.title")
     fun about(project: Project) = text("project.${project.id}.about")
     fun task(project: Project) = text("project.${project.id}.task")
-    fun hint(project: Project) = text("project.${project.id}.hint")
+    /** From a nudge to a design that works. */
+    fun hints(project: Project): List<String> =
+        generateSequence(0) { it + 1 }.map { texts["project.${project.id}.hint.$it"] }.takeWhile { it != null }.filterNotNull().toList()
     fun done(project: Project) = text("project.${project.id}.done")
 
     /** What a requirement is about, such as "Power at the monitor". */
@@ -99,14 +103,24 @@ private fun LessonCatalog.validate() {
     check(lessons.distinctBy { it.id }.size == lessons.size) { "Two lessons share an id" }
     for (q in questions) {
         check(this[q.lessonId] != null) { "Question ${q.step.id} belongs to no lesson" }
-        check(q.step.shows != null && q.step.scene != null) { "Question ${q.step.id} needs a scene and something to assess" }
+        check(q.step.shows != null && (q.step.scene != null || q.step.waves != null)) { "Question ${q.step.id} needs a scene and something to assess" }
     }
     check(projects.distinctBy { it.id }.size == projects.size) { "Two projects share an id" }
     for (p in projects) {
-        title(p); about(p); task(p); hint(p); done(p)
-        check(p.requirements.isNotEmpty() && p.parts.isNotEmpty()) { "Project ${p.id} asks for nothing or offers nothing" }
-        check(p.parts.values.all { it > 0 } && p.mirrorReflectance in 0.0..1.0) { "Project ${p.id} has impossible parts" }
-        for (r in p.requirements) { name(p, r); check(p.scene[r.receiver] is Receiver) { "Project ${p.id} measures no receiver" } }
+        title(p); about(p); task(p); done(p)
+        check(hints(p).size >= 3) { "Project ${p.id} needs three hints" }
+        check(p.requirements.isNotEmpty()) { "Project ${p.id} asks for nothing" }
+        for (r in p.requirements) {
+            name(p, r)
+            check(r.least != null || r.most != null) { "Project ${p.id} has a requirement without limits" }
+        }
+        when (p) {
+            is RayProject -> {
+                check(p.parts.isNotEmpty() && p.parts.values.all { it > 0 } && p.mirrorReflectance in 0.0..1.0) { "Project ${p.id} has impossible parts" }
+                for (r in p.requirements) check(p.scene[r.receiver] is Receiver) { "Project ${p.id} measures no receiver" }
+            }
+            is WaveProject -> check(p.controls.isNotEmpty()) { "Project ${p.id} gives nothing to change" }
+        }
     }
     val seen = mutableSetOf<String>()
     for (lesson in lessons + listOfNotNull(review(questions).takeIf { questions.isNotEmpty() })) {
@@ -117,10 +131,14 @@ private fun LessonCatalog.validate() {
         title(lesson)
         if (lesson.id != LessonCatalog.REVIEW) { about(lesson); chapterTitle(lesson.chapter) }
         var bench: Bench? = null
+        var waves: WaveSetup? = null
         for (step in lesson.steps) {
             val where = "${lesson.id}.${step.id}"
-            bench = step.scene ?: bench
-            val scene = bench ?: throw InvalidLessonException("$where has no scene")
+            check(step.scene == null || step.waves == null) { "$where starts on two benches" }
+            if (step.scene != null || step.waves != null) { bench = step.scene; waves = step.waves }
+            val onWaves = waves
+            val scene = bench ?: if (onWaves != null) Bench(components = emptyList()) else throw InvalidLessonException("$where has no scene")
+            check(step.controls.isEmpty() || onWaves != null) { "$where has controls for waves but no waves" }
             fun part(id: String): OpticalComponent = scene[id] ?: throw InvalidLessonException("$where names a missing part, $id")
             (step.turnable + step.movable).forEach { part(it) }
             task(lesson, step)
@@ -136,8 +154,11 @@ private fun LessonCatalog.validate() {
                 is Step.Read -> null
             } ?: continue
             more(lesson, step)
-            check(step.turnable.isNotEmpty() || step.movable.isNotEmpty()) { "$where gives nothing to change" }
+            check(step.turnable.isNotEmpty() || step.movable.isNotEmpty() || step.controls.isNotEmpty()) { "$where gives nothing to change" }
+            val aboutWaves = objective is Objective.LineSpacing || objective is Objective.SharpLines || objective is Objective.BandWidth
+            check(aboutWaves == (onWaves != null)) { "$where has an objective for the other bench" }
             when (objective) {
+                is Objective.LineSpacing, is Objective.SharpLines, is Objective.BandWidth -> Unit
                 is Objective.Receives -> check(part(objective.receiver) is Receiver) { "$where: not a receiver" }
                 is Objective.ReceivesColour -> check(part(objective.receiver) is Receiver) { "$where: not a receiver" }
                 is Objective.Incidence -> check(part(objective.component).let { it is PlaneMirror || it is TransparentComponent }) {
@@ -158,11 +179,26 @@ private data class IndexDto(val schemaVersion: Int, val lessons: List<String>)
 private data class ProjectsDto(val schemaVersion: Int, val projects: List<ProjectDto>)
 
 @Serializable
-private data class ProjectDto(
+private sealed interface ProjectDto {
+    fun toProject(): Project
+}
+
+@Serializable
+@SerialName("rays")
+private data class RayProjectDto(
     val id: String, val scene: JsonElement, val parts: Map<ProjectPart, Int>, val mirrorReflectance: Double = 1.0,
-    val requirements: List<Requirement>,
-) {
-    fun toProject() = Project(id, SceneCodec.decode(scene), parts, mirrorReflectance, requirements)
+    val prismDegrees: Double = 0.0,
+    val requirements: List<RayRequirement>,
+) : ProjectDto {
+    override fun toProject() = RayProject(id, SceneCodec.decode(scene), parts, mirrorReflectance, prismDegrees, requirements)
+}
+
+@Serializable
+@SerialName("waves")
+private data class WaveProjectDto(
+    val id: String, val waves: WavesDto, val controls: List<WaveControl>, val requirements: List<WaveRequirement>,
+) : ProjectDto {
+    override fun toProject() = WaveProject(id, waves.toSetup(), controls, requirements)
 }
 
 @Serializable
@@ -189,6 +225,12 @@ private sealed interface StepDto {
     fun toStep(): Step
 }
 
+/** In the units of the lesson texts. */
+@Serializable
+private data class WavesDto(val nanometres: Double, val slits: Int, val widthMicrometres: Double, val spacingMicrometres: Double) {
+    fun toSetup() = WaveSetup(Wavelength.ofNanometres(nanometres), slits, widthMicrometres * 1e-6, spacingMicrometres * 1e-6)
+}
+
 private fun JsonElement?.toBench(): Bench? = this?.let(SceneCodec::decode)
 
 @Serializable
@@ -196,8 +238,9 @@ private fun JsonElement?.toBench(): Bench? = this?.let(SceneCodec::decode)
 private data class ReadDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
+    val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
 ) : StepDto {
-    override fun toStep() = Step.Read(id, scene.toBench(), overlay, turnable, movable)
+    override fun toStep() = Step.Read(id, scene.toBench(), overlay, turnable, movable, waves?.toSetup(), controls)
 }
 
 @Serializable
@@ -205,9 +248,10 @@ private data class ReadDto(
 private data class DoDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
+    val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
     val objective: Objective,
 ) : StepDto {
-    override fun toStep() = Step.Do(id, scene.toBench(), overlay, turnable, movable, objective)
+    override fun toStep() = Step.Do(id, scene.toBench(), overlay, turnable, movable, objective, waves?.toSetup(), controls)
 }
 
 @Serializable
@@ -215,9 +259,10 @@ private data class DoDto(
 private data class AskDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
+    val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
     val competency: Competency, val options: Int, val correct: Int, val dark: Boolean = false,
 ) : StepDto {
-    override fun toStep() = Step.Ask(id, scene.toBench(), overlay, turnable, movable, competency, options, correct, dark)
+    override fun toStep() = Step.Ask(id, scene.toBench(), overlay, turnable, movable, competency, options, correct, dark, waves?.toSetup(), controls)
 }
 
 @Serializable
@@ -225,7 +270,8 @@ private data class AskDto(
 private data class PredictDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
+    val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
     val competency: Competency, val objective: Objective,
 ) : StepDto {
-    override fun toStep() = Step.Predict(id, scene.toBench(), overlay, turnable, movable, competency, objective)
+    override fun toStep() = Step.Predict(id, scene.toBench(), overlay, turnable, movable, competency, objective, waves?.toSetup(), controls)
 }

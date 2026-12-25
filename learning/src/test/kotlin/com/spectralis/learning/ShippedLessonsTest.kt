@@ -6,8 +6,10 @@ import com.spectralis.optics.Material
 import com.spectralis.optics.Vec2
 import com.spectralis.optics.Wavelength
 import com.spectralis.optics.trace
+import com.spectralis.waves.WaveSetup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,23 +28,28 @@ class ShippedLessonsTest {
         return (0 until 360).filter { s.turn(id, Angles.toRadians(it.toDouble())).switchLightOn().phase == Phase.Solved }
     }
 
+    /** The same for the wave bench: every setting its one control offers. */
+    private fun waveSolutions(s: LessonSession): List<WaveSetup> =
+        s.controls.single().choices(s.waves!!).filter { s.adjust(it).switchLightOn().phase == Phase.Solved }
+
     private fun solve(s: LessonSession): LessonSession = when (val step = s.step) {
         is Step.Read -> s
         is Step.Ask -> s.choose(step.correct)
         is Step.Do, is Step.Predict ->
-            if (step.turnable.isEmpty()) s.move(step.movable.single(), Vec2(0.0, 0.15))
+            if (s.waves != null) waveSolutions(s).let { s.adjust(it[it.size / 2]).switchLightOn() }
+            else if (step.turnable.isEmpty()) s.move(step.movable.single(), Vec2(0.0, 0.15))
             else s.turn(step.turnable.single(), Angles.toRadians(solutions(s).let { it[it.size / 2] }.toDouble())).switchLightOn()
     }
 
     @Test fun `every lesson can be finished and nothing is solved at the start`() {
-        assertEquals(12, catalog.lessons.size)
+        assertEquals(16, catalog.lessons.size)
         for (lesson in catalog.lessons) {
             var s = LessonSession.start(lesson)
             while (true) {
                 val where = "${lesson.id}.${s.step.id}"
                 if (s.step !is Step.Read) assertFalse(where, s.canContinue)
                 val step = s.step
-                if (step is Step.Do) assertFalse("$where is already solved", step.objective.isMet(s.light!!))
+                if (step is Step.Do) assertFalse("$where is already solved", s.waves?.let(step.objective::isMet) ?: step.objective.isMet(s.light!!))
                 if (step is Step.Predict) assertEquals(where, Phase.Missed, s.switchLightOn().phase)
                 val solved = solve(s)
                 assertTrue("$where can't be solved", solved.canContinue)
@@ -134,6 +141,7 @@ class ShippedLessonsTest {
         val narrow = mutableListOf<String>()
         for (lesson in catalog.lessons + catalog.review(catalog.questions)) for (step in lesson.steps) {
             val objective = (step as? Step.Do)?.objective ?: (step as? Step.Predict)?.objective ?: continue
+            if (step.controls.isNotEmpty()) continue
             if (objective is Objective.Incidence || step.turnable.isEmpty()) continue
             val scene = step.scene ?: lesson.steps.takeWhile { it != step }.last { it.scene != null }.scene!!
             val id = step.turnable.single()
@@ -151,6 +159,41 @@ class ShippedLessonsTest {
         assertEquals(emptyList<String>(), narrow)
     }
 
+    /** A slider with one right notch would be a test of the finger, and one with many would teach nothing. */
+    @Test fun `wave targets are at least three notches wide`() {
+        for (lesson in catalog.lessons) {
+            var s: LessonSession? = LessonSession.start(lesson)
+            while (s != null) {
+                val control = s.controls.singleOrNull()
+                if (control != null) {
+                    val all = control.choices(s.waves!!)
+                    val right = waveSolutions(s).map(all::indexOf)
+                    val where = "${lesson.id}.${s.step.id}: $right of ${all.size}"
+                    if (control != WaveControl.Slits) {
+                        assertTrue(where, right.size >= 3 && right.last() - right.first() == right.size - 1)
+                        assertTrue(where, right.size <= all.size / 2)
+                    }
+                }
+                s = solve(s).next()
+            }
+        }
+    }
+
+    @Test fun `numbers in the wave lessons are what the engine finds`() {
+        fun setup(nm: Double, count: Int, width: Double, spacing: Double) = WaveSetup(Wavelength.ofNanometres(nm), count, width * 1e-6, spacing * 1e-6)
+        assertEquals(113.0, setup(450.0, 2, 1.0, 4.0).lineSpacing!! * 1000, 1.0)
+        assertEquals(150.0, setup(600.0, 2, 1.0, 4.0).lineSpacing!! * 1000, 3.0)
+        assertEquals(240.0, setup(600.0, 1, 5.0, 6.0).bandWidth!! * 1000, 3.0)
+        assertEquals(200.0, setup(500.0, 1, 5.0, 6.0).bandWidth!! * 1000, 3.0)
+        assertEquals(200.0, setup(600.0, 5, 1.0, 3.0).lineSpacing!! * 1000, 5.0)
+        assertEquals(100.0, setup(500.0, 2, 1.0, 5.0).lineSpacing!! * 1000, 1.0)
+        assertEquals(50.0, setup(500.0, 2, 1.0, 10.0).lineSpacing!! * 1000, 1.0)
+        // "One slit lights the whole screen" and "there was light there".
+        assertNotNull(setup(600.0, 2, 1.0, 4.0).lineHalfWidth)
+        assertTrue(setup(600.0, 1, 1.0, 4.0).let { one -> (0..500).all { one.brightness(it / 1000.0) > 0.05 } })
+        assertTrue(setup(600.0, 1, 1.0, 4.0).brightness(setup(600.0, 2, 1.0, 4.0).lineHalfWidth!!) > 0.5)
+    }
+
     @Test fun `each competency is assessed`() {
         val counts = catalog.lessons.flatMap { it.steps }.mapNotNull { it.shows }.groupingBy { it }.eachCount()
         for (c in Competency.entries) assertTrue("$c: $counts", (counts[c] ?: 0) >= 2)
@@ -161,7 +204,7 @@ class ShippedLessonsTest {
         val steps = catalog.questions.map { "review.${it.step.id}" } + "review" + catalog.projects.map { "project.${it.id}" } + catalog.lessons.flatMap { l -> l.steps.map { "${l.id}.${it.id}" } }
         val keys = Regex("\"([^\"]+)\":").findAll(text).map { it.groupValues[1] }.toList()
         for (key in keys) {
-            val owner = key.substringBeforeLast('.').removeSuffix(".option").removeSuffix(".wrong").removeSuffix(".need")
+            val owner = key.substringBeforeLast('.').removeSuffix(".option").removeSuffix(".wrong").removeSuffix(".need").let { if (it.startsWith("project.")) it.removeSuffix(".hint") else it }
             if (owner == "chapter") continue
             assertTrue(key, owner in steps || catalog[owner] != null)
         }

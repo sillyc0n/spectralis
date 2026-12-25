@@ -6,6 +6,7 @@ import com.spectralis.optics.Material
 import com.spectralis.optics.TraceResult
 import com.spectralis.optics.Wavelength
 import com.spectralis.optics.trace
+import com.spectralis.waves.WaveSetup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -72,7 +73,7 @@ class ReviewTest {
             }
             assertTrue(q.step.id, solved.canContinue)
             assertTrue(solved.evidence!!.firstTry)
-            assertNotNull("the answer is shown", solved.light)
+            assertTrue("the answer is shown", solved.lightOn)
         }
     }
 
@@ -130,6 +131,28 @@ class ReviewTest {
             "how-much.glass" to 45.0, "how-much.diamond" to 45.0, "trapped-light.critical" to 41.0, "glass-mirror.corner" to 135.0,
             "pick-a-colour.green" to 46.0,
         )) check(catalog[where.substringBefore('.')]!!, where.substringAfter('.'), at)
+    }
+
+    @Test fun `wave settings given in hints solve their steps`() {
+        fun check(where: String, control: WaveControl, setting: (WaveSetup) -> Boolean) {
+            var s = LessonSession.start(catalog[where.substringBefore('.')]!!)
+            while (s.step.id != where.substringAfter('.')) {
+                val step = s.step
+                s = (if (step is Step.Ask) s.choose(step.correct) else s.controls.firstOrNull()?.choices(s.waves!!)
+                    ?.map { s.adjust(it).switchLightOn() }?.first { it.canContinue } ?: s).next()!!
+            }
+            val choice = control.choices(s.waves!!).first(setting)
+            assertTrue(where, s.adjust(choice).switchLightOn().canContinue)
+        }
+        fun um(value: Double, wanted: Double) = abs(value - wanted * 1e-6) < 1e-9
+        check("two-slits.second", WaveControl.Slits) { it.count == 2 }
+        check("line-spacing.colour", WaveControl.Colour) { it.wavelength.nanometres > 645 }
+        check("line-spacing.closer", WaveControl.Spacing) { um(it.spacing, 2.5) }
+        check("line-spacing.set", WaveControl.Spacing) { um(it.spacing, 4.0) }
+        check("one-slit.narrow", WaveControl.Width) { um(it.width, 2.0) }
+        check("one-slit.set", WaveControl.Width) { um(it.width, 5.0) }
+        check("many-slits.sharper", WaveControl.Slits) { it.count == 4 }
+        check("many-slits.set", WaveControl.Colour) { it.wavelength.nanometres > 599 }
     }
 
     @Test fun `a dark question lights up once answered`() {

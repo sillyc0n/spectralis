@@ -52,6 +52,18 @@ Numbers quoted in the text are checked against the engine by a test.
 | Can it split again? | colours come from the light, not from the prism | none |
 | Pick a colour | choosing a wavelength; comparing two glasses | none |
 
+## The wave chapter
+
+| Lesson | Idea | Mathematics |
+|---|---|---|
+| Light plus light | two waves can cancel: interference | none |
+| What sets the lines apart | wavelength and slit distance set the pattern | proportion |
+| Squeeze light and it spreads | diffraction at one slit | proportion |
+| A comb for colours | many slits sharpen the lines; a grating measures wavelength | proportion |
+
+Each starts with something surprising the player causes, then names it. The rules are given as words and numbers that
+work out in the head, such as 0.6 ÷ 4. Every slider target is at least three notches wide.
+
 ## Help that adapts
 
 - Every wrong option has its own explanation, aimed at the idea that makes it tempting.
@@ -74,18 +86,30 @@ numbers are our choice and haven't been tested with players.
 
 ## Engineering projects
 
-A lesson has an answer; a project has a specification. The player gets fixed equipment and a limited supply of parts,
+A lesson has an answer; a project has a specification. On the ray bench the player gets fixed equipment and a limited
+supply of parts, on the wave bench a few controls,
 and the bench measures the design all the time.
 
 | Project | The trade-off |
 |---|---|
 | Over the wall | Every real mirror loses 5%, so three are one too many |
+| One laser, two rooms | Only a very dense material reflects enough at one surface to share a beam |
+| Sidestep | A dense block shifts a beam more, but reflects more away; water needs size and loses least |
 | Without a mirror | Total reflection is free, but each face costs some light, and more in denser materials |
+| Light pipe | A beam can enter a rod at an angle, because total reflection keeps it in |
 | Watch the beam | Enough light for the monitor, not too much, and the plate shifts the main beam |
 | Two colours, two places | Spread, distance and purity: ordinary glass alone doesn't separate the colours enough |
+| Only green | A narrower gap is purer but passes less light |
+| Protect the sensor | Darkness and light 100 mm apart fix the distance between the slits |
+| Cancel a line | The width of the slits against their distance |
+| Tell colours apart | Closer slits spread colours but blur the lines; more slits sharpen them |
 
-- The light stays on and nothing is ever "wrong". The hint asks questions and doesn't give the design.
+- The light stays on and nothing is ever "wrong". Hints come one at a time: first a nudge, then the settings of one
+  design that works, so nobody stays stuck. They stay open, and in reach while a part is selected.
 - Values are rounded, but a share is always rounded down, so 89.9% never reads as 90%.
+- When every requirement is met for half a second, the project says that it is complete, and the list keeps a tick. A
+  design that only passes through the right place while being dragged doesn't count, and changing a finished one takes
+  nothing away.
 - A finished project is recorded but doesn't count towards a competency: it shows that a design works, not why.
 
 ## How answers count

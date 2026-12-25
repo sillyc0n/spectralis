@@ -89,4 +89,38 @@ class LessonSessionTest {
         edit("\"block\"\n", "\"nobody\"\n")
         edit("\"type\": \"do\"", "\"type\": \"dance\"")
     }
+
+    @Test fun `the wave bench changes only what a step allows`() {
+        val start = LessonSession.start(catalog["line-spacing"]!!)
+        val now = start.waves!!
+        assertNull("no rays here", start.light)
+        assertEquals("the slits are fixed", start, start.adjust(WaveControl.Spacing.choices(now).last()))
+        val red = WaveControl.Colour.choices(now).last()
+        assertTrue(start.adjust(red).canContinue)
+        assertFalse("turning back undoes it", start.adjust(red).adjust(now).canContinue)
+        assertEquals("the bench goes on to the next step", red, start.adjust(red).next()!!.waves)
+    }
+
+    @Test fun `a wave prediction is made in the dark too`() {
+        val step = catalog["line-spacing"]!!.steps.last()
+        val start = LessonSession.start(catalog["line-spacing"]!!.copy(steps = listOf(step)))
+        assertFalse(start.lightOn)
+        val missed = start.switchLightOn()
+        assertEquals(Phase.Missed, missed.phase)
+        val right = WaveControl.Spacing.choices(start.waves!!).first { it.lineSpacing!! < 0.16 }
+        assertEquals(Phase.Solved, missed.adjust(right).phase)
+        assertTrue(start.adjust(right).switchLightOn().evidence!!.firstTry)
+    }
+
+    @Test fun `every choice on the wave bench is possible and keeps the rest`() {
+        for (count in 1..5) {
+            val now = WaveControl.Slits.choices(catalog["two-slits"]!!.steps.first().waves!!).first { it.count == count }
+            for (control in WaveControl.entries) {
+                val all = control.choices(now)
+                val at = control.current(now, all)
+                assertEquals("$control", now.lineSpacing, all[at].lineSpacing)
+                assertEquals("$control", now.bandWidth, all[at].bandWidth)
+            }
+        }
+    }
 }

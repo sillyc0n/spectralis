@@ -56,7 +56,7 @@ import com.spectralis.storage.Progress
 fun CampaignScreen(
     catalog: LessonCatalog, progress: Progress?, onOpen: (Lesson) -> Unit, onReview: () -> Unit, onBack: () -> Unit,
 ) =
-    SectionPage(R.string.campaign, onBack) {
+    SectionPage(R.string.campaign, onBack, ready = progress != null) {
         if (progress == null) return@SectionPage
         // Looked up again on return to the app: a question may have come due meanwhile.
         var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -79,7 +79,7 @@ fun CampaignScreen(
             LessonRow(
                 catalog.title(lesson), catalog.about(lesson),
                 finished = lesson.id in progress.finishedLessons, isNext = lesson == next,
-                mastered = ReviewSchedule.isMastered(lesson.id, catalog.questions, memory),
+                note = if (ReviewSchedule.isMastered(lesson.id, catalog.questions, memory)) stringResource(R.string.remembered) else null,
             ) { onOpen(lesson) }
             Spacer(Modifier.height(8.dp))
         }
@@ -87,7 +87,7 @@ fun CampaignScreen(
 
 @Composable
 fun LessonRow(
-    title: String, about: String, finished: Boolean, isNext: Boolean, mastered: Boolean, onOpen: () -> Unit,
+    title: String, about: String, finished: Boolean, isNext: Boolean, note: String?, onOpen: () -> Unit,
 ) = Row(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(LabColours.Panel)
         .clickable(role = Role.Button, onClick = onOpen).padding(vertical = 14.dp, horizontal = 12.dp),
@@ -96,12 +96,14 @@ fun LessonRow(
     val done = stringResource(R.string.lesson_finished)
     Canvas(Modifier.size(28.dp, 44.dp).semantics { if (finished) contentDescription = done }) {
         if (finished) {
+            val r = 12.dp.toPx()
             val tick = Path().apply {
-                moveTo(size.width * 0.18f, size.height * 0.52f)
-                lineTo(size.width * 0.42f, size.height * 0.66f)
-                lineTo(size.width * 0.82f, size.height * 0.36f)
+                moveTo(center.x - r * 0.45f, center.y + r * 0.02f)
+                lineTo(center.x - r * 0.12f, center.y + r * 0.36f)
+                lineTo(center.x + r * 0.48f, center.y - r * 0.34f)
             }
-            drawPath(tick, LabColours.Quiet, style = Stroke(2.dp.toPx()))
+            drawCircle(LabColours.Text, r)
+            drawPath(tick, LabColours.Ground, style = Stroke(2.5.dp.toPx()))
         } else if (isNext) {
             glowingLine(
                 spectralColour(Section.Campaign.line), Offset(center.x, 0f), Offset(center.x, size.height), 1f, 10.dp,
@@ -114,7 +116,7 @@ fun LessonRow(
     Column {
         Text(title, style = MaterialTheme.typography.titleLarge)
         Text(about, style = MaterialTheme.typography.bodyMedium, color = LabColours.Quiet)
-        if (mastered) Text(stringResource(R.string.remembered), style = MaterialTheme.typography.bodyMedium)
+        if (note != null) Text(note, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

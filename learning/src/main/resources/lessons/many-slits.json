@@ -1,0 +1,71 @@
+{
+  "schemaVersion": 1,
+  "chapter": "waves",
+  "id": "many-slits",
+  "concept": "diffraction grating",
+  "mathematics": [
+    "proportion"
+  ],
+  "prerequisites": [
+    "line-spacing"
+  ],
+  "steps": [
+    {
+      "type": "do",
+      "id": "sharper",
+      "waves": {
+        "nanometres": 600.0,
+        "slits": 2,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 3.0
+      },
+      "controls": [
+        "slits"
+      ],
+      "objective": {
+        "type": "sharpLines",
+        "atMostMillimetres": 55.0
+      }
+    },
+    {
+      "type": "ask",
+      "id": "saw",
+      "competency": "observation",
+      "options": 3,
+      "correct": 2
+    },
+    {
+      "type": "ask",
+      "id": "red",
+      "waves": {
+        "nanometres": 650.0,
+        "slits": 5,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 3.0
+      },
+      "competency": "prediction",
+      "options": 3,
+      "correct": 0,
+      "dark": true
+    },
+    {
+      "type": "predict",
+      "id": "set",
+      "waves": {
+        "nanometres": 450.0,
+        "slits": 5,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 3.0
+      },
+      "controls": [
+        "colour"
+      ],
+      "competency": "prediction",
+      "objective": {
+        "type": "lineSpacing",
+        "fromMillimetres": 188,
+        "toMillimetres": 216
+      }
+    }
+  ]
+}

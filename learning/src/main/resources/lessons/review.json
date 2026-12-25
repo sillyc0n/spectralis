@@ -947,6 +947,135 @@
           ]
         }
       }
+    },
+    {
+      "lesson": "two-slits",
+      "step": {
+        "type": "ask",
+        "id": "cover-one",
+        "waves": {
+          "nanometres": 600.0,
+          "slits": 2,
+          "widthMicrometres": 1.0,
+          "spacingMicrometres": 4.0
+        },
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1
+      }
+    },
+    {
+      "lesson": "two-slits",
+      "step": {
+        "type": "ask",
+        "id": "half-wave",
+        "waves": {
+          "nanometres": 550.0,
+          "slits": 2,
+          "widthMicrometres": 1.0,
+          "spacingMicrometres": 5.0
+        },
+        "competency": "explanation",
+        "options": 3,
+        "correct": 1
+      }
+    },
+    {
+      "lesson": "line-spacing",
+      "step": {
+        "type": "ask",
+        "id": "bluer",
+        "waves": {
+          "nanometres": 650.0,
+          "slits": 2,
+          "widthMicrometres": 1.0,
+          "spacingMicrometres": 4.0
+        },
+        "competency": "prediction",
+        "options": 3,
+        "correct": 0
+      }
+    },
+    {
+      "lesson": "line-spacing",
+      "step": {
+        "type": "ask",
+        "id": "double",
+        "waves": {
+          "nanometres": 500.0,
+          "slits": 2,
+          "widthMicrometres": 1.0,
+          "spacingMicrometres": 5.0
+        },
+        "competency": "prediction",
+        "options": 3,
+        "correct": 2,
+        "dark": true
+      }
+    },
+    {
+      "lesson": "one-slit",
+      "step": {
+        "type": "ask",
+        "id": "wider",
+        "waves": {
+          "nanometres": 600.0,
+          "slits": 1,
+          "widthMicrometres": 2.0,
+          "spacingMicrometres": 6.0
+        },
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1
+      }
+    },
+    {
+      "lesson": "one-slit",
+      "step": {
+        "type": "ask",
+        "id": "everyday",
+        "waves": {
+          "nanometres": 600.0,
+          "slits": 1,
+          "widthMicrometres": 6.0,
+          "spacingMicrometres": 7.0
+        },
+        "competency": "explanation",
+        "options": 3,
+        "correct": 2
+      }
+    },
+    {
+      "lesson": "many-slits",
+      "step": {
+        "type": "ask",
+        "id": "more-slits",
+        "waves": {
+          "nanometres": 550.0,
+          "slits": 5,
+          "widthMicrometres": 1.0,
+          "spacingMicrometres": 3.5
+        },
+        "competency": "observation",
+        "options": 3,
+        "correct": 0
+      }
+    },
+    {
+      "lesson": "many-slits",
+      "step": {
+        "type": "ask",
+        "id": "unlike-prism",
+        "waves": {
+          "nanometres": 600.0,
+          "slits": 5,
+          "widthMicrometres": 1.0,
+          "spacingMicrometres": 3.0
+        },
+        "competency": "explanation",
+        "options": 3,
+        "correct": 1
+      }
     }
   ]
 }
