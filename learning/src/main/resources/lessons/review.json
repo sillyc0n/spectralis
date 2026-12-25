@@ -1,0 +1,952 @@
+{
+  "schemaVersion": 1,
+  "questions": [
+    {
+      "lesson": "straight-lines",
+      "step": {
+        "type": "ask",
+        "id": "gap",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 0,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.15,
+              "y": 0,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "obstacle",
+              "id": "block",
+              "x": 0.02,
+              "y": 0.04,
+              "rotation": 0.0,
+              "width": 0.05,
+              "height": 0.05
+            },
+            {
+              "type": "receiver",
+              "id": "receiver",
+              "x": 0.2,
+              "y": 0,
+              "rotation": 3.1415926536,
+              "aperture": 0.03
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "straight-lines",
+      "step": {
+        "type": "predict",
+        "id": "aim-again",
+        "competency": "prediction",
+        "objective": {
+          "type": "receives",
+          "receiver": "receiver",
+          "atLeast": 0.0009
+        },
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.12,
+              "y": -0.12,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "receiver",
+              "id": "receiver",
+              "x": 0.0068,
+              "y": 0.1519,
+              "rotation": 4.2760566674,
+              "aperture": 0.04
+            }
+          ]
+        },
+        "turnable": [
+          "laser"
+        ]
+      }
+    },
+    {
+      "lesson": "steer-the-beam",
+      "step": {
+        "type": "ask",
+        "id": "names",
+        "competency": "observation",
+        "options": 3,
+        "correct": 1,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": -0.05,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.1,
+              "y": -0.05,
+              "rotation": 2.2689280276,
+              "length": 0.09,
+              "reflectance": 1.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "steer-the-beam",
+      "step": {
+        "type": "ask",
+        "id": "what-to-turn",
+        "competency": "explanation",
+        "options": 3,
+        "correct": 2,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": -0.05,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.1,
+              "y": -0.05,
+              "rotation": 2.2689280276,
+              "length": 0.09,
+              "reflectance": 1.0
+            },
+            {
+              "type": "receiver",
+              "id": "receiver",
+              "x": -0.1,
+              "y": 0.2,
+              "rotation": 5.235987756,
+              "aperture": 0.03
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "the-normal",
+      "step": {
+        "type": "ask",
+        "id": "facing",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1,
+        "overlay": "normal",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.12,
+              "y": 0,
+              "rotation": 3.1415926536,
+              "length": 0.09,
+              "reflectance": 1.0
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "the-normal",
+      "step": {
+        "type": "ask",
+        "id": "from-surface",
+        "competency": "explanation",
+        "options": 3,
+        "correct": 2,
+        "overlay": "normal",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": -0.05,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.1,
+              "y": -0.05,
+              "rotation": 1.9198621772,
+              "length": 0.09,
+              "reflectance": 1.0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "measure",
+      "step": {
+        "type": "ask",
+        "id": "twenty-five",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 0,
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": -0.05,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.1,
+              "y": -0.05,
+              "rotation": 2.7052603406,
+              "length": 0.09,
+              "reflectance": 1.0
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "measure",
+      "step": {
+        "type": "ask",
+        "id": "hundred-apart",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1,
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": -0.05,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.1,
+              "y": -0.05,
+              "rotation": 2.2689280276,
+              "length": 0.09,
+              "reflectance": 1.0
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "predict",
+      "step": {
+        "type": "predict",
+        "id": "seventy",
+        "competency": "prediction",
+        "objective": {
+          "type": "receives",
+          "receiver": "receiver",
+          "atLeast": 0.0009
+        },
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": -0.1,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.1,
+              "y": -0.1,
+              "rotation": 3.1415926536,
+              "length": 0.09,
+              "reflectance": 1.0
+            },
+            {
+              "type": "receiver",
+              "id": "receiver",
+              "x": -0.0026,
+              "y": 0.1819,
+              "rotation": 5.0614548308,
+              "aperture": 0.05
+            }
+          ]
+        },
+        "turnable": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "lesson": "predict",
+      "step": {
+        "type": "predict",
+        "id": "hundred",
+        "competency": "prediction",
+        "objective": {
+          "type": "receives",
+          "receiver": "receiver",
+          "atLeast": 0.0009
+        },
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0.12,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "planeMirror",
+              "id": "mirror",
+              "x": 0.05,
+              "y": 0.12,
+              "rotation": 3.1415926536,
+              "length": 0.09,
+              "reflectance": 1.0
+            },
+            {
+              "type": "receiver",
+              "id": "receiver",
+              "x": 0.1021,
+              "y": -0.1754,
+              "rotation": 1.745329252,
+              "aperture": 0.05
+            }
+          ]
+        },
+        "turnable": [
+          "mirror"
+        ]
+      }
+    },
+    {
+      "lesson": "into-glass",
+      "step": {
+        "type": "ask",
+        "id": "leaving",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1,
+        "overlay": "normal",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "glassBlock",
+              "id": "block",
+              "x": 0.06,
+              "y": 0,
+              "rotation": 0.5235987756,
+              "material": "glass",
+              "width": 0.16,
+              "height": 0.36
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "into-glass",
+      "step": {
+        "type": "ask",
+        "id": "in-water",
+        "competency": "explanation",
+        "options": 3,
+        "correct": 0,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "glassBlock",
+              "id": "block",
+              "x": 0.06,
+              "y": 0,
+              "rotation": 0.436332313,
+              "material": "water",
+              "width": 0.16,
+              "height": 0.36
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "how-much",
+      "step": {
+        "type": "ask",
+        "id": "flint-angle",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1,
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "glassBlock",
+              "id": "block",
+              "x": 0.06,
+              "y": 0,
+              "rotation": 0.7853981634,
+              "material": "flint",
+              "width": 0.16,
+              "height": 0.36
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "how-much",
+      "step": {
+        "type": "ask",
+        "id": "index-two",
+        "competency": "explanation",
+        "options": 3,
+        "correct": 2,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "glassBlock",
+              "id": "block",
+              "x": 0.06,
+              "y": 0,
+              "rotation": 0.436332313,
+              "material": "flint",
+              "width": 0.16,
+              "height": 0.36
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "trapped-light",
+      "step": {
+        "type": "ask",
+        "id": "in-diamond",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1,
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "glassBlock",
+              "id": "block",
+              "x": 0,
+              "y": -0.12,
+              "rotation": 0.0,
+              "material": "diamond",
+              "width": 0.5,
+              "height": 0.3
+            },
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.05,
+              "y": -0.12,
+              "rotation": 0.9599310886,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "trapped-light",
+      "step": {
+        "type": "ask",
+        "id": "when",
+        "competency": "explanation",
+        "options": 3,
+        "correct": 0,
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "glassBlock",
+              "id": "block",
+              "x": 0,
+              "y": -0.12,
+              "rotation": 0.0,
+              "material": "water",
+              "width": 0.5,
+              "height": 0.3
+            },
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.05,
+              "y": -0.12,
+              "rotation": 0.6108652382,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "glass-mirror",
+      "step": {
+        "type": "predict",
+        "id": "downwards",
+        "competency": "prediction",
+        "objective": {
+          "type": "receives",
+          "receiver": "receiver",
+          "atLeast": 0.0008
+        },
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0.08,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "prism",
+              "id": "prism",
+              "x": 0.04,
+              "y": 0.08,
+              "rotation": 1.5707963268,
+              "material": "glass",
+              "side": 0.16,
+              "apexAngle": 1.5707963268
+            },
+            {
+              "type": "receiver",
+              "id": "receiver",
+              "x": 0.0933,
+              "y": -0.2,
+              "rotation": 1.5707963268,
+              "aperture": 0.05
+            }
+          ]
+        },
+        "turnable": [
+          "prism"
+        ]
+      }
+    },
+    {
+      "lesson": "glass-mirror",
+      "step": {
+        "type": "ask",
+        "id": "acrylic-prism",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1,
+        "overlay": "angles",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": -0.08,
+              "rotation": 0.0,
+              "vacuumWavelength": 5.89e-07,
+              "power": 0.001
+            },
+            {
+              "type": "prism",
+              "id": "prism",
+              "x": 0.04,
+              "y": -0.08,
+              "rotation": 2.3561944902,
+              "material": "acrylic",
+              "side": 0.16,
+              "apexAngle": 1.5707963268
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "inside-white",
+      "step": {
+        "type": "ask",
+        "id": "least",
+        "competency": "observation",
+        "options": 3,
+        "correct": 0,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "whiteLamp",
+              "id": "lamp",
+              "x": -0.2,
+              "y": 0.2,
+              "rotation": 0.0,
+              "power": 0.001
+            },
+            {
+              "type": "prism",
+              "id": "prism",
+              "x": 0,
+              "y": 0.18,
+              "rotation": 0.9948376736,
+              "material": "flint",
+              "side": 0.1,
+              "apexAngle": 1.0471975512
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "inside-white",
+      "step": {
+        "type": "ask",
+        "id": "flat-block",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 2,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "whiteLamp",
+              "id": "lamp",
+              "x": -0.2,
+              "y": 0,
+              "rotation": 0.0,
+              "power": 0.001
+            },
+            {
+              "type": "glassBlock",
+              "id": "block",
+              "x": 0.06,
+              "y": 0,
+              "rotation": 0.0,
+              "material": "flint",
+              "width": 0.16,
+              "height": 0.36
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "split-again",
+      "step": {
+        "type": "ask",
+        "id": "red-laser",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 1,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "laser",
+              "id": "laser",
+              "x": -0.2,
+              "y": 0.2,
+              "rotation": 0.0,
+              "vacuumWavelength": 6.5e-07,
+              "power": 0.001
+            },
+            {
+              "type": "prism",
+              "id": "prism",
+              "x": 0,
+              "y": 0.18,
+              "rotation": 0.9948376736,
+              "material": "flint",
+              "side": 0.1,
+              "apexAngle": 1.0471975512
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "split-again",
+      "step": {
+        "type": "ask",
+        "id": "together",
+        "competency": "explanation",
+        "options": 3,
+        "correct": 0,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "whiteLamp",
+              "id": "lamp",
+              "x": -0.2,
+              "y": 0.2,
+              "rotation": 0.0,
+              "power": 0.001
+            },
+            {
+              "type": "prism",
+              "id": "prism",
+              "x": 0,
+              "y": 0.18,
+              "rotation": 0.9948376736,
+              "material": "flint",
+              "side": 0.1,
+              "apexAngle": 1.0471975512
+            }
+          ]
+        }
+      }
+    },
+    {
+      "lesson": "pick-a-colour",
+      "step": {
+        "type": "ask",
+        "id": "water-prism",
+        "competency": "prediction",
+        "options": 3,
+        "correct": 2,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "whiteLamp",
+              "id": "lamp",
+              "x": -0.2,
+              "y": 0.2,
+              "rotation": 0.0,
+              "power": 0.001
+            },
+            {
+              "type": "prism",
+              "id": "prism",
+              "x": 0,
+              "y": 0.18,
+              "rotation": 0.9948376736,
+              "material": "water",
+              "side": 0.1,
+              "apexAngle": 1.0471975512
+            }
+          ]
+        },
+        "dark": true
+      }
+    },
+    {
+      "lesson": "pick-a-colour",
+      "step": {
+        "type": "ask",
+        "id": "slit",
+        "competency": "explanation",
+        "options": 3,
+        "correct": 0,
+        "overlay": "none",
+        "scene": {
+          "schemaVersion": 3,
+          "width": 0.6,
+          "height": 0.6,
+          "components": [
+            {
+              "type": "whiteLamp",
+              "id": "lamp",
+              "x": -0.2,
+              "y": 0.2,
+              "rotation": 0.0,
+              "power": 0.001
+            },
+            {
+              "type": "prism",
+              "id": "prism",
+              "x": 0,
+              "y": 0.18,
+              "rotation": 0.9948376736,
+              "material": "flint",
+              "side": 0.1,
+              "apexAngle": 1.0471975512
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -51,11 +51,13 @@ class LabStorageTest {
             assertEquals(listOf(Answer("l", "s", false)), progress.progress.first().answers)
             progress.recordAnswer(Answer("l", "s", firstTry = true))
             progress.recordAnswer(Answer("l", "s", firstTry = false))
-            progress.finishLesson("l")
+            progress.finishLesson("l", 5)
+            progress.remember(QuestionMemory("q", 1, 7))
+            progress.remember(QuestionMemory("q", 2, 9))
             close()
         }
         LabStorage(open()).run {
-            assertEquals(Progress(setOf("l"), listOf(Answer("l", "s", true))), progress.progress.first())
+            assertEquals(Progress(mapOf("l" to 5L), listOf(Answer("l", "s", true)), listOf(QuestionMemory("q", 2, 9))), progress.progress.first())
             close()
         }
     }

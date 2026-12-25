@@ -35,10 +35,20 @@ internal data class AnswerRow(
     val answeredAtMillis: Long,
 )
 
+/** How well a review question is remembered. */
+@Entity(tableName = "memories")
+internal data class MemoryRow(@PrimaryKey val questionId: String, val streak: Int, val dueAtMillis: Long)
+
 @Dao
 internal interface ProgressDao {
-    @Query("SELECT lessonId FROM finished_lessons")
-    fun finished(): Flow<List<String>>
+    @Query("SELECT * FROM finished_lessons")
+    fun finished(): Flow<List<FinishedLessonRow>>
+
+    @Query("SELECT * FROM memories")
+    fun memories(): Flow<List<MemoryRow>>
+
+    @Upsert
+    suspend fun put(row: MemoryRow)
 
     @Query("SELECT * FROM answers")
     fun answers(): Flow<List<AnswerRow>>
@@ -77,9 +87,9 @@ internal interface SettingDao {
 }
 
 @Database(
-    entities = [ExperimentRow::class, SettingRow::class, FinishedLessonRow::class, AnswerRow::class],
-    version = 2,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    entities = [ExperimentRow::class, SettingRow::class, FinishedLessonRow::class, AnswerRow::class, MemoryRow::class],
+    version = 3,
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 internal abstract class LabDatabase : RoomDatabase() {
     abstract fun experiments(): ExperimentDao

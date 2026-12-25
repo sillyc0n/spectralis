@@ -72,12 +72,19 @@
     <string name="next_step">Continue</string>
     <string name="finish">Finish</string>
     <string name="switch_on">Switch on the light</string>
-    <string name="try_again">Try again</string>
     <string name="hint">Hint</string>
+    <string name="more_help">More help</string>
+    <string name="review">Review</string>
+    <plurals name="review_about">
+        <item quantity="one">%1$d question about something you learned earlier</item>
+        <item quantity="other">%1$d questions about things you learned earlier</item>
+    </plurals>
+    <string name="remembered">Remembered</string>
     <string name="lesson_finished">Finished</string>
     <string name="lessons_finished">Lessons finished: %1$d of %2$d</string>
+    <string name="lessons_remembered">Lessons remembered: %1$d of %2$d</string>
     <string name="right_first_time">Right first time: %1$d of %2$d</string>
-    <string name="progress_note">You can repeat any lesson. A better answer replaces an earlier one.</string>
+    <string name="progress_note">Review questions come back days after a lesson, under Campaign. A lesson counts as remembered once you have answered its review questions correctly on two separate days.</string>
     <string name="observation">Observe</string>
     <string name="observation_about">Say what light did</string>
     <string name="explanation">Explain</string>

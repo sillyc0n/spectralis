@@ -58,15 +58,22 @@ Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<
 | `read` | reads, and may play with the bench | at once |
 | `do` | changes the bench with the light on | the objective holds, and only while it holds |
 | `ask` | chooses an option | the right one is chosen |
-| `predict` | changes the bench in the dark, then switches on the light | the objective holds |
+| `predict` | changes the bench in the dark, then switches on the light, which stays on | the objective holds, now or after steering |
 
 - Without a `scene`, a step keeps the bench from the step before.
 - `turnable` and `movable` list what may be touched. `overlay` is `none`, `normal` or `angles`.
 - Objectives: `receives` (receiver, watts), `receivesColour` (receiver, watts, wavelength limits; 95% pure), `incidence` (mirror or transparent part, degrees, tolerance) and
   `totalReflection` (transparent part, largest angle that counts).
+- `dark` on an `ask` step keeps the light off until the right answer.
 - Each chapter needs a `chapter.<chapter>` text.
-- Text keys follow from the ids: `<lesson>.title`, `.about`, and `<lesson>.<step>.task`, `.done`, `.hint`, `.missed`
-  (predict), `.option.0`…
+- Text keys follow from the ids: `<lesson>.title`, `.about`, and `<lesson>.<step>.task`, `.done`, `.hint`. In addition
+  `do` and `predict` need `.more`, `predict` needs `.missed`, and `ask` needs `.option.0`… and a `.wrong.0`… for each
+  wrong option.
 
 Loading checks versions, references, options, prerequisites and that every text exists. Tests then play each
 lesson, so an unsolvable step can't ship.
+
+## Review questions, version 1
+
+`review.json` lists `{ "lesson": "<id>", "step": { … } }`. The step is an `ask` or `predict` as above, always with its own
+scene. Its texts use `review` as the lesson id. **Never change a question's id:** saved memory refers to it.

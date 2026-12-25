@@ -112,9 +112,14 @@ sealed interface Step {
         override val id: String, override val scene: Bench?, override val overlay: Overlay,
         override val turnable: List<String>, override val movable: List<String>,
         val competency: Competency, val options: Int, val correct: Int,
+        /** The light stays off until the right answer, so the bench confirms it instead of giving it away. */
+        val dark: Boolean,
     ) : Step
 
-    /** Set the bench up in the dark, then switch on the light to see whether [objective] is met. */
+    /**
+     * Set the bench up in the dark, then switch on the light to see whether [objective] is met. Only this first
+     * guess is a prediction; if it misses, the light stays on and the player steers to the objective.
+     */
     data class Predict(
         override val id: String, override val scene: Bench?, override val overlay: Overlay,
         override val turnable: List<String>, override val movable: List<String>,

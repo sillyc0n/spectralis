@@ -6,12 +6,11 @@ import com.photonlab.app.lab.LabState
 import com.photonlab.app.lab.Viewport
 import com.photonlab.app.lab.turnedByTenths
 import com.photonlab.app.lab.wholeDegrees
+import com.photonlab.learning.Evidence
 import com.photonlab.learning.Lesson
 import com.photonlab.learning.LessonSession
 import com.photonlab.optics.Bench
 import com.photonlab.optics.Vec2
-import com.photonlab.storage.Answer
-import com.photonlab.storage.ProgressRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,8 +27,10 @@ data class LessonState(val session: LessonSession, val viewport: Viewport = View
 /** Connects a [LessonSession], which holds all the rules, to the screen and to saved progress. */
 class LessonViewModel(
     lesson: Lesson,
-    private val progress: ProgressRepository,
     private val saveScope: CoroutineScope,
+    /** Called once for each step that shows something about the player. */
+    private val onEvidence: suspend (Evidence) -> Unit,
+    private val onFinished: suspend () -> Unit = {},
 ) : ViewModel(), BenchActions {
     private val _state = MutableStateFlow(LessonState(LessonSession.start(lesson)))
     val state: StateFlow<LessonState> = _state.asStateFlow()
@@ -40,7 +41,7 @@ class LessonViewModel(
         _state.value = _state.value.copy(session = after)
         val evidence = after.evidence
         if (evidence != null && before.evidence == null) saveScope.launch {
-            progress.recordAnswer(Answer(evidence.lessonId, evidence.stepId, evidence.firstTry))
+            onEvidence(evidence)
         }
     }
 
@@ -57,14 +58,13 @@ class LessonViewModel(
 
     fun choose(option: Int) = act { it.choose(option) }
     fun switchLightOn() = act { it.switchLightOn() }
-    fun tryAgain() = act { it.tryAgain() }
     fun showHint() = act { it.showHint() }
 
     /** Moves on, and returns true if the lesson is over. */
     fun next(): Boolean {
         val session = _state.value.session
         if (session.canContinue && session.isLastStep) {
-            saveScope.launch { progress.finishLesson(session.lesson.id) }
+            saveScope.launch { onFinished() }
             return true
         }
         act { it.next() ?: it }

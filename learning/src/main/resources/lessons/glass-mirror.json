@@ -12,15 +12,14 @@
   ],
   "steps": [
     {
-      "type": "predict",
+      "type": "do",
       "id": "corner",
-      "competency": "prediction",
       "objective": {
         "type": "receives",
         "receiver": "receiver",
         "atLeast": 0.0008
       },
-      "overlay": "angles",
+      "overlay": "none",
       "scene": {
         "schemaVersion": 2,
         "width": 0.6,
@@ -51,7 +50,7 @@
             "x": 0.0933,
             "y": 0.2,
             "rotation": 4.7123889804,
-            "aperture": 0.03
+            "aperture": 0.05
           }
         ]
       },
@@ -96,7 +95,7 @@
             "x": 0.0933,
             "y": 0.2,
             "rotation": 4.7123889804,
-            "aperture": 0.03
+            "aperture": 0.05
           }
         ]
       }
@@ -135,7 +134,7 @@
             "x": 0.0933,
             "y": 0.2,
             "rotation": 4.7123889804,
-            "aperture": 0.03
+            "aperture": 0.05
           }
         ]
       },

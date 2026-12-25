@@ -6,7 +6,13 @@ import com.photonlab.optics.Vec2
 import com.photonlab.optics.trace
 
 /** Where the player is within a step. */
-enum class Phase { Working, Missed, Solved }
+enum class Phase {
+    Working,
+
+    /** A prediction was wrong. The light is on now, and the player steers by it. */
+    Missed,
+    Solved,
+}
 
 /** One answered step, recorded as evidence for a [competency]. */
 data class Evidence(val lessonId: String, val stepId: String, val competency: Competency, val firstTry: Boolean)
@@ -19,19 +25,32 @@ data class LessonSession(
     val phase: Phase,
     val wrongOptions: Set<Int>,
     val misses: Int,
-    val hintShown: Boolean,
+    /** 0: none, 1: the hint, 2: the stronger one too. */
+    val hintLevel: Int,
+    /** The wrong option chosen last, to explain. */
+    val lastWrong: Int?,
 ) {
     val step: Step get() = lesson.steps[stepIndex]
     val isLastStep: Boolean get() = stepIndex == lesson.steps.lastIndex
 
     /** A prediction is made in the dark. */
-    val lightOn: Boolean get() = step !is Step.Predict || phase != Phase.Working
+    val lightOn: Boolean
+        get() = phase != Phase.Working || when (val step = step) {
+            is Step.Predict -> false
+            is Step.Ask -> !step.dark
+            is Step.Do, is Step.Read -> true
+        }
+
+    val hintShown: Boolean get() = hintLevel > 0
+
+    /** Whether asking for a hint would show anything new. */
+    val hasMoreHints: Boolean get() = hintLevel < if (step is Step.Ask) 1 else 2
 
     /** Null while the light is off. */
     val light: TraceResult? by lazy { if (lightOn) trace(bench) else null }
 
-    /** Once the light shows how a prediction turned out, nothing moves until the next try. */
-    private val unlocked: Boolean get() = step !is Step.Predict || phase == Phase.Working
+    /** A prediction that has come true stays as it is. */
+    private val unlocked: Boolean get() = step !is Step.Predict || phase != Phase.Solved
 
     fun canTurn(id: String) = unlocked && id in step.turnable
     fun canMove(id: String) = unlocked && id in step.movable
@@ -53,13 +72,18 @@ data class LessonSession(
         return changed(bench.replacing(part.withPose(part.pose.at(bench.clamp(to)))))
     }
 
-    /** A "do" step is solved exactly while its objective holds; turning past the answer undoes it. */
+    /**
+     * A "do" step is solved exactly while its objective holds; turning past the answer undoes it. After a missed
+     * prediction, reaching the objective solves the step for good.
+     */
     private fun changed(next: Bench): LessonSession {
         val step = step
-        return copy(
-            bench = next,
-            phase = if (step is Step.Do) (if (step.objective.isMet(trace(next))) Phase.Solved else Phase.Working) else phase,
-        )
+        val result = when {
+            step is Step.Do -> if (step.objective.isMet(trace(next))) Phase.Solved else Phase.Working
+            step is Step.Predict && phase == Phase.Missed && step.objective.isMet(trace(next)) -> Phase.Solved
+            else -> phase
+        }
+        return copy(bench = next, phase = result)
     }
 
     fun choose(option: Int): LessonSession {
@@ -67,7 +91,7 @@ data class LessonSession(
         return when {
             phase == Phase.Solved || option in wrongOptions || option !in 0 until step.options -> this
             option == step.correct -> copy(phase = Phase.Solved)
-            else -> copy(wrongOptions = wrongOptions + option, hintShown = true)
+            else -> copy(wrongOptions = wrongOptions + option, lastWrong = option)
         }
     }
 
@@ -75,13 +99,10 @@ data class LessonSession(
         val step = step as? Step.Predict ?: return this
         if (phase != Phase.Working) return this
         return if (step.objective.isMet(trace(bench))) copy(phase = Phase.Solved)
-        else copy(phase = Phase.Missed, misses = misses + 1)
+        else copy(phase = Phase.Missed, misses = 1).showHint()
     }
 
-    /** Back into the dark, with everything where the player left it and the hint now showing. */
-    fun tryAgain(): LessonSession = if (phase == Phase.Missed) copy(phase = Phase.Working, hintShown = true) else this
-
-    fun showHint(): LessonSession = copy(hintShown = true)
+    fun showHint(): LessonSession = if (hasMoreHints) copy(hintLevel = hintLevel + 1) else this
 
     /** The next step, or null if this one isn't solved or was the last. */
     fun next(): LessonSession? = if (canContinue && !isLastStep) at(lesson, stepIndex + 1, bench) else null
@@ -94,7 +115,7 @@ data class LessonSession(
             val bench = step.scene ?: before ?: throw InvalidLessonException("${lesson.id}.${step.id} has no scene")
             // There is nothing to solve in a step that is only read.
             val phase = if (step is Step.Read) Phase.Solved else Phase.Working
-            return LessonSession(lesson, index, bench, phase, emptySet(), 0, hintShown = false)
+            return LessonSession(lesson, index, bench, phase, emptySet(), 0, hintLevel = 0, lastWrong = null)
         }
     }
 }

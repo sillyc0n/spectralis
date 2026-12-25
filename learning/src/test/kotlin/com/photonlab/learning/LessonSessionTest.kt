@@ -15,33 +15,43 @@ class LessonSessionTest {
     private val prediction = LessonSession.start(catalog["predict"]!!)
     private fun LessonSession.aim(degrees: Double) = turn("mirror", Angles.toRadians(degrees))
 
-    @Test fun `a prediction is made in the dark and can't be steered once lit`() {
+    @Test fun `the first guess is made in the dark and then the light stays on`() {
         assertNull(prediction.light)
         val missed = prediction.aim(100.0).switchLightOn()
         assertEquals(Phase.Missed, missed.phase)
         assertNotNull(missed.light)
-        assertEquals(missed, missed.aim(135.0))
-        val again = missed.tryAgain()
-        assertNull(again.light)
-        assertTrue(again.hintShown)
-        assertEquals(100.0, Angles.toDegrees(again.bench["mirror"]!!.pose.rotation), 1e-9)
-        val solved = again.aim(135.0).switchLightOn()
+        assertTrue(missed.hintShown)
+        val closer = missed.aim(120.0)
+        assertEquals(Phase.Missed, closer.phase)
+        assertNotNull("steered by sight", closer.light)
+        val solved = closer.aim(135.0)
         assertTrue(solved.canContinue)
-        assertFalse("it took two tries", solved.evidence!!.firstTry)
+        assertFalse("it wasn't predicted", solved.evidence!!.firstTry)
+        assertEquals("moving on past the target doesn't lose it", solved, solved.aim(90.0))
         assertTrue(prediction.aim(135.0).switchLightOn().evidence!!.firstTry)
     }
 
-    @Test fun `a wrong choice shows the hint and is remembered`() {
+    @Test fun `a wrong choice is explained and remembered`() {
         val start = LessonSession.start(catalog["straight-lines"]!!)
         val ask = start.move("block", Vec2(0.0, 0.2)).next()!!
         val wrong = ask.choose(0)
         assertEquals(Phase.Working, wrong.phase)
-        assertTrue(wrong.hintShown)
+        assertEquals(0, wrong.lastWrong)
+        assertFalse(wrong.hintShown)
+        assertFalse("a question has one hint", wrong.showHint().hasMoreHints)
         assertNull(wrong.evidence)
         assertEquals(wrong, wrong.choose(0))
         assertEquals(wrong, wrong.choose(7))
         assertEquals(Evidence("straight-lines", "path", Competency.Observation, false), wrong.choose(1).evidence)
         assertTrue(ask.choose(1).evidence!!.firstTry)
+    }
+
+    @Test fun `a miss brings a hint and asking brings a stronger one`() {
+        val missed = prediction.switchLightOn()
+        assertEquals(1, missed.hintLevel)
+        assertTrue(missed.hasMoreHints)
+        assertFalse(missed.showHint().hasMoreHints)
+        assertEquals(0, missed.aim(135.0).next()!!.hintLevel)
     }
 
     @Test fun `doing something isn't evidence of understanding, and can be undone`() {

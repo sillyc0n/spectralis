@@ -3,6 +3,7 @@ package com.photonlab.app
 import androidx.annotation.StringRes
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -11,8 +12,10 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.photonlab.app.lab.LabViewModel
+import com.photonlab.learning.Step
 import com.photonlab.optics.Vec2
 import com.photonlab.storage.LoadedExperiment
+import com.photonlab.storage.QuestionMemory
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -63,6 +66,28 @@ class AppTest {
         rule.onNodeWithText(text(R.string.removed, text(R.string.block))).assertIsDisplayed()
     }
 
+    @Test fun aReviewQuestionIsAskedLaterAndItsAnswerRemembered() {
+        val app = rule.activity.application as PhotonLabApplication
+        val question = app.lessons.questions.first { it.lessonId == "steer-the-beam" }
+        val step = question.step as Step.Ask
+        val review = app.lessons.review(listOf(question))
+        val day = 24 * 60 * 60 * 1000L
+        runBlocking {
+            app.storage.progress.finishLesson(question.lessonId, System.currentTimeMillis() - 9 * day)
+            app.storage.progress.remember(QuestionMemory(step.id, 1, 1))
+        }
+        open(R.string.campaign)
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(text(R.string.review)).assertExists() }.isSuccess }
+        rule.onNodeWithText(text(R.string.review)).performClick()
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithText(app.lessons.task(review, step)).assertExists() }.isSuccess }
+        rule.onNodeWithText(app.lessons.option(review, step, step.correct)).performScrollTo().performClick()
+        rule.onNodeWithText(app.lessons.done(review, step)).assertIsDisplayed()
+        rule.waitUntil(5_000) {
+            val memory = runBlocking { app.storage.progress.progress.first() }.memories.first { it.questionId == step.id }
+            memory.streak == 2 && memory.dueAtMillis > System.currentTimeMillis() + 6 * day
+        }
+    }
+
     @Test fun aLessonCanBePlayedToTheEndAndIsRemembered() {
         val app = rule.activity.application as PhotonLabApplication
         val lesson = app.lessons.lessons.first()
@@ -78,16 +103,17 @@ class AppTest {
         rule.onNodeWithText(text(R.string.next_step)).performClick()
 
         tap(app.lessons.option(lesson, path, 0))
-        rule.onNodeWithText(app.lessons.hint(lesson, path)).assertExists()
+        rule.onNodeWithText(app.lessons.wrong(lesson, path, 0)).assertExists()
         tap(app.lessons.option(lesson, path, 1))
         rule.onNodeWithText(text(R.string.next_step)).performClick()
 
-        // The first guess misses; then turn the laser from 90° to 40°.
+        // The first guess misses. The light stays on, and turning the laser from 90° to the receiver solves it.
         rule.onNodeWithText(text(R.string.switch_on)).performClick()
         rule.onNodeWithText(app.lessons.missed(lesson, aim)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.try_again)).performClick()
-        repeat(50) { rule.onNodeWithContentDescription(text(R.string.turn_by, "−1°")).performClick() }
-        rule.onNodeWithText(text(R.string.switch_on)).performClick()
+        repeat(50) {
+            val less = rule.onAllNodesWithContentDescription(text(R.string.turn_by, "−1°"))
+            if (less.fetchSemanticsNodes().isNotEmpty()) less[0].performClick()
+        }
         rule.onNodeWithText(app.lessons.done(lesson, aim)).assertIsDisplayed()
         rule.onNodeWithText(text(R.string.finish)).performClick()
 

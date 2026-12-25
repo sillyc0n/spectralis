@@ -32,12 +32,21 @@ interface SettingsRepository {
 
 data class Answer(val lessonId: String, val stepId: String, val firstTry: Boolean)
 
-data class Progress(val finishedLessons: Set<String> = emptySet(), val answers: List<Answer> = emptyList())
+/** How well a review question is remembered: right answers in a row, and when to ask again. */
+data class QuestionMemory(val questionId: String, val streak: Int, val dueAtMillis: Long)
+
+data class Progress(
+    /** Lessons, with when each was last finished. */
+    val finishedLessons: Map<String, Long> = emptyMap(),
+    val answers: List<Answer> = emptyList(),
+    val memories: List<QuestionMemory> = emptyList(),
+)
 
 interface ProgressRepository {
     val progress: Flow<Progress>
     suspend fun recordAnswer(answer: Answer)
-    suspend fun finishLesson(lessonId: String)
+    suspend fun finishLesson(lessonId: String, atMillis: Long = System.currentTimeMillis())
+    suspend fun remember(memory: QuestionMemory)
 }
 
 /** Everything the app keeps on the device. Create one per process. */
@@ -72,16 +81,23 @@ class LabStorage internal constructor(private val db: LabDatabase) {
 
     val progress: ProgressRepository = object : ProgressRepository {
         override val progress: Flow<Progress> =
-            combine(db.progress().finished(), db.progress().answers()) { finished, answers ->
-                Progress(finished.toSet(), answers.map { Answer(it.lessonId, it.stepId, it.firstTry) })
+            combine(db.progress().finished(), db.progress().answers(), db.progress().memories()) { finished, answers, memories ->
+                Progress(
+                    finished.associate { it.lessonId to it.finishedAtMillis },
+                    answers.map { Answer(it.lessonId, it.stepId, it.firstTry) },
+                    memories.map { QuestionMemory(it.questionId, it.streak, it.dueAtMillis) },
+                )
             }.distinctUntilChanged()
 
         override suspend fun recordAnswer(answer: Answer) = db.progress().improve(
             AnswerRow(answer.lessonId, answer.stepId, answer.firstTry, System.currentTimeMillis()),
         )
 
-        override suspend fun finishLesson(lessonId: String) =
-            db.progress().put(FinishedLessonRow(lessonId, System.currentTimeMillis()))
+        override suspend fun finishLesson(lessonId: String, atMillis: Long) =
+            db.progress().put(FinishedLessonRow(lessonId, atMillis))
+
+        override suspend fun remember(memory: QuestionMemory) =
+            db.progress().put(MemoryRow(memory.questionId, memory.streak, memory.dueAtMillis))
     }
 
     fun close() = db.close()

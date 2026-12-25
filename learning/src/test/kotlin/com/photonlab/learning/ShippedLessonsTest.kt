@@ -5,6 +5,7 @@ import com.photonlab.optics.HitKind
 import com.photonlab.optics.Material
 import com.photonlab.optics.Vec2
 import com.photonlab.optics.Wavelength
+import com.photonlab.optics.trace
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -125,6 +126,31 @@ class ShippedLessonsTest {
         assertTrue("$received", received > 0.0 && received < 0.2e-3)
     }
 
+    /**
+     * What a finger can do: every target must be at least 2° wide, unless the lesson asks for an exact angle
+     * that the bench displays.
+     */
+    @Test fun `targets are wide enough to hit by hand`() {
+        val narrow = mutableListOf<String>()
+        for (lesson in catalog.lessons + catalog.review(catalog.questions)) for (step in lesson.steps) {
+            val objective = (step as? Step.Do)?.objective ?: (step as? Step.Predict)?.objective ?: continue
+            if (objective is Objective.Incidence || step.turnable.isEmpty()) continue
+            val scene = step.scene ?: lesson.steps.takeWhile { it != step }.last { it.scene != null }.scene!!
+            val id = step.turnable.single()
+            val part = scene[id]!!
+            val met = (0 until 3600).filter {
+                objective.isMet(trace(scene.replacing(part.withPose(part.pose.turnedTo(Angles.toRadians(it / 10.0))))))
+            }
+            val widest = met.fold(0 to listOf<Int>()) { (best, run), i ->
+                val next = if (run.lastOrNull() == i - 1) run + i else listOf(i)
+                maxOf(best, next.size) to next
+            }.first / 10.0
+            println("TARGET ${lesson.id}.${step.id} $widest°")
+            if (widest < 2.0) narrow += "${lesson.id}.${step.id} $widest°"
+        }
+        assertEquals(emptyList<String>(), narrow)
+    }
+
     @Test fun `each competency is assessed`() {
         val counts = catalog.lessons.flatMap { it.steps }.mapNotNull { it.shows }.groupingBy { it }.eachCount()
         for (c in Competency.entries) assertTrue("$c: $counts", (counts[c] ?: 0) >= 2)
@@ -132,10 +158,10 @@ class ShippedLessonsTest {
 
     @Test fun `there is no text that nothing uses`() {
         val text = LessonCatalog::class.java.getResource("/lessons/text/en.json")!!.readText()
-        val steps = catalog.lessons.flatMap { l -> l.steps.map { "${l.id}.${it.id}" } }
+        val steps = catalog.questions.map { "review.${it.step.id}" } + "review" + catalog.lessons.flatMap { l -> l.steps.map { "${l.id}.${it.id}" } }
         val keys = Regex("\"([^\"]+)\":").findAll(text).map { it.groupValues[1] }.toList()
         for (key in keys) {
-            val owner = key.substringBeforeLast('.').removeSuffix(".option")
+            val owner = key.substringBeforeLast('.').removeSuffix(".option").removeSuffix(".wrong")
             if (owner == "chapter") continue
             assertTrue(key, owner in steps || catalog[owner] != null)
         }

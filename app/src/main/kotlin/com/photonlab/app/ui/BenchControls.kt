@@ -30,10 +30,12 @@ fun BenchLayout(bench: @Composable (Modifier) -> Unit, panel: @Composable (Modif
                 panel(Modifier.width(300.dp).fillMaxHeight())
             }
         } else {
-            // A fixed height keeps the bench still when the panel's content changes.
+            // The panel gets what a square bench leaves over. It doesn't depend on the panel's content, so the
+            // bench keeps still from step to step.
+            val panelHeight = (maxHeight - maxWidth).coerceIn(288.dp, 400.dp)
             Column {
                 bench(Modifier.weight(1f).fillMaxWidth())
-                panel(Modifier.height(256.dp).fillMaxWidth())
+                panel(Modifier.height(panelHeight).fillMaxWidth())
             }
         }
     }

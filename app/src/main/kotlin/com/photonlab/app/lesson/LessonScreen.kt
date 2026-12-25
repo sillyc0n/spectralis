@@ -84,7 +84,7 @@ private fun Guide(
     val session = state.session
     val lesson = session.lesson
     val step = session.step
-    val working = session.phase == Phase.Working
+    val working = session.phase != Phase.Solved
 
     Column(
         Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -92,15 +92,18 @@ private fun Guide(
     ) {
         Text(
             when {
-                step is Step.Read || working -> catalog.task(lesson, step)
                 session.phase == Phase.Missed -> catalog.missed(lesson, step)
+                step is Step.Read || working -> catalog.task(lesson, step)
                 else -> catalog.done(lesson, step)
             },
             Modifier.semantics { liveRegion = LiveRegionMode.Polite },
             style = MaterialTheme.typography.bodyLarge,
         )
-        if (working && session.hintShown) {
-            Text(catalog.hint(lesson, step), style = MaterialTheme.typography.bodyMedium, color = LabColours.Quiet)
+        if (working) {
+            Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(8.dp)) {
+                if (session.hintLevel >= 1) Help(catalog.hint(lesson, step))
+                if (session.hintLevel >= 2) Help(catalog.more(lesson, step))
+            }
         }
         if (working && step is Step.Ask) {
             repeat(step.options) { option ->
@@ -109,30 +112,41 @@ private fun Guide(
                     Modifier.fillMaxWidth(),
                     enabled = option !in session.wrongOptions,
                 ) { Text(catalog.option(lesson, step, option)) }
+                // Right under the finger that chose it, where it pushes no other option away unseen.
+                if (option == session.lastWrong) {
+                    Text(
+                        catalog.wrong(lesson, step, option),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
             }
         }
         val turning = state.turning
         if (turning != null && step !is Step.Ask) {
             session.bench[turning]?.let {
-                // With the light on, a second number would compete with the angles drawn on the bench.
+                // The hints of a prediction name settings. Elsewhere this number would only compete with the
+                // angles drawn on the bench.
                 AngleStepper(
                     stringResource(R.string.turn_part, stringResource(it.kind.label)),
-                    it.pose.rotation, showValue = !session.lightOn, step = 1.0, model::turnBy,
+                    it.pose.rotation, showValue = step is Step.Predict, step = 1.0, model::turnBy,
                 )
             }
         }
     }
 
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.End), Alignment.CenterVertically) {
-        if (working && !session.hintShown) {
-            TextButton(model::showHint) { Text(stringResource(R.string.hint)) }
+        if (working && session.hasMoreHints) {
+            TextButton(model::showHint) { Text(stringResource(if (session.hintShown) R.string.more_help else R.string.hint)) }
         }
         when {
             session.canContinue -> Button({ if (model.next()) onClose() }) {
                 Text(stringResource(if (session.isLastStep) R.string.finish else R.string.next_step))
             }
-            session.phase == Phase.Missed -> Button(model::tryAgain) { Text(stringResource(R.string.try_again)) }
-            step is Step.Predict -> Button(model::switchLightOn) { Text(stringResource(R.string.switch_on)) }
+            step is Step.Predict && session.phase == Phase.Working -> Button(model::switchLightOn) { Text(stringResource(R.string.switch_on)) }
         }
     }
 }
+
+@Composable
+private fun Help(text: String) = Text(text, style = MaterialTheme.typography.bodyMedium, color = LabColours.Quiet)

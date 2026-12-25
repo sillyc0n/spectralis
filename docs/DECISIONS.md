@@ -44,8 +44,9 @@ Everything is drawn with gradients, so there are no image files and it stays sha
 **14. Lesson files are Java resources in `:learning`,** not Android assets, so plain unit tests play exactly the files
 that ship.
 
-**15. Predictions are made in the dark.** Otherwise "predict" is just steering by eye. After a miss the bench is
-locked until the player goes back into the dark.
+**15. Only the first guess is made in the dark.** Otherwise "predict" is just steering by eye. After a miss the light
+stays on and the player steers to the target. Until Milestone 6 every new try was dark again, and a player found
+that impossible to finish.
 
 **16. Database version 2** adds progress by automatic migration; a device test starts from a real version 1 file.
 
@@ -60,3 +61,14 @@ engine knows nothing of screen colours; mixing happens in `Beams` and `mixedColo
 
 **20. Flint glass was added because ordinary glass spreads colours by about 1°,** too little to see on a phone.
 Exaggerating the dispersion of ordinary glass instead would have been false.
+
+**21. Light is drawn as one triangle mesh** on Android 10 and later. On a phone the limit was the number of commands,
+not the number of pixels. Older versions can't draw meshes in hardware and keep the plain path.
+
+**22. A round of review is an ordinary lesson** put together from the questions that are due, so it needs no second
+player, screen or set of rules.
+
+**23. Database version 3** adds memories by automatic migration.
+
+**24. Turning targets are at least 2° wide,** checked by a test, unless the bench displays the exact angle asked for.
+Playing by tapping known answers had hidden targets that were too narrow for a finger.

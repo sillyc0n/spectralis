@@ -16,9 +16,9 @@
       "objective": {
         "type": "receivesColour",
         "receiver": "receiver",
-        "atLeast": 8e-05,
-        "fromNanometres": 500,
-        "toNanometres": 560
+        "atLeast": 5e-05,
+        "fromNanometres": 490,
+        "toNanometres": 570
       },
       "scene": {
         "schemaVersion": 3,
@@ -49,7 +49,7 @@
             "x": 0.1499,
             "y": -0.2086,
             "rotation": 1.9137535248,
-            "aperture": 0.009
+            "aperture": 0.006
           }
         ]
       },

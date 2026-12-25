@@ -1,6 +1,6 @@
 # Educational design
 
-The reflection chapter is implemented: five lessons, written for about age 12 and up.
+Three chapters are implemented: twelve lessons, written for about age 12 and up.
 
 ## Each phenomenon has three stages
 
@@ -40,7 +40,7 @@ Idealised behaviour is labelled in the app. The laboratory never draws a beam th
 | Into glass | light bends because it slows down | none, then normal |
 | How much it bends | refractive index; Snell's law named, not required | normal and angles |
 | Trapped light | critical angle and total internal reflection | normal and angles |
-| A mirror made of glass | predicting with the critical angle | none until the light is on |
+| A mirror made of glass | using the critical angle | none, then normal and angles |
 
 Numbers quoted in the text are checked against the engine by a test.
 
@@ -52,10 +52,28 @@ Numbers quoted in the text are checked against the engine by a test.
 | Can it split again? | colours come from the light, not from the prism | none |
 | Pick a colour | choosing a wavelength; comparing two glasses | none |
 
+## Help that adapts
+
+- Every wrong option has its own explanation, aimed at the idea that makes it tempting.
+- A missed prediction leaves the light on, so the player can always steer to the end. Only the first guess counts.
+- "Do" and "predict" steps have two hints. A miss reveals the first, and each tap on Hint the next; the second names
+  the setting. A test checks that those settings work.
+- Help never lowers a score by itself; only a wrong first answer does.
+
+## Review and mastery
+
+- Each lesson has two review questions that don't appear in the lesson. The first comes a day after it is finished.
+- Right first time: the wait grows to 3, 7, 21, then 60 days. Wrong: back to one day.
+- A round has at most five questions, longest overdue first.
+- A lesson is **remembered** when both of its questions were right first time twice in a row, which takes at least
+  two separate days. A later wrong answer takes this away again.
+- Many questions are asked in the dark. The light comes on after the right answer, so the bench confirms it.
+
+The waits follow the general finding that spaced recall lasts longer than repetition in one sitting. The exact
+numbers are our choice and haven't been tested with players.
+
 ## How answers count
 
-- Only `ask` and `predict` steps count, each towards one competency. Progress shows those right first time.
-- A wrong answer shows the hint and allows another try; it never blocks the way.
-- Repeating a lesson can improve an answer but not worsen it. This does let a remembered answer count, which
-  new questions on review would fix.
-- No lesson is locked.
+- `ask` and `predict` steps count, each towards one competency, in lessons and in reviews.
+- Repeating a lesson can improve an answer but not worsen it. A review answer always replaces the one before.
+- A wrong answer never blocks the way, and no lesson is locked.

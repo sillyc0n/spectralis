@@ -15,8 +15,11 @@ import kotlinx.serialization.json.JsonElement
 class InvalidLessonException(message: String, cause: Throwable? = null) : Exception(message, cause)
 
 /** Every lesson, in teaching order, with its text in one language. */
-class LessonCatalog(val lessons: List<Lesson>, private val texts: Map<String, String>) {
+class LessonCatalog(val lessons: List<Lesson>, val questions: List<ReviewQuestion>, private val texts: Map<String, String>) {
     operator fun get(id: String): Lesson? = lessons.find { it.id == id }
+
+    /** A round of review, played like any other lesson. */
+    fun review(round: List<ReviewQuestion>) = Lesson(REVIEW, REVIEW, REVIEW, emptyList(), emptyList(), round.map { it.step })
 
     fun chapterTitle(chapter: String) = text("chapter.$chapter")
     fun title(lesson: Lesson) = text("${lesson.id}.title")
@@ -25,6 +28,12 @@ class LessonCatalog(val lessons: List<Lesson>, private val texts: Map<String, St
     fun done(lesson: Lesson, step: Step) = text("${lesson.id}.${step.id}.done")
     fun missed(lesson: Lesson, step: Step) = text("${lesson.id}.${step.id}.missed")
     fun hint(lesson: Lesson, step: Step) = text("${lesson.id}.${step.id}.hint")
+
+    /** A stronger hint, for when the first wasn't enough. Questions have none: wrong answers explain themselves. */
+    fun more(lesson: Lesson, step: Step) = text("${lesson.id}.${step.id}.more")
+
+    /** Why option [index] isn't right. */
+    fun wrong(lesson: Lesson, step: Step, index: Int) = text("${lesson.id}.${step.id}.wrong.$index")
     fun option(lesson: Lesson, step: Step, index: Int) = text("${lesson.id}.${step.id}.option.$index")
 
     /** Checked by [load], so a missing text can't reach a player. */
@@ -32,6 +41,9 @@ class LessonCatalog(val lessons: List<Lesson>, private val texts: Map<String, St
 
     companion object {
         const val VERSION = 1
+
+        /** Stands in for a lesson id in a round of review. */
+        const val REVIEW = "review"
         private const val FALLBACK = "en"
         private val json = Json { classDiscriminator = "type" }
 
@@ -51,8 +63,11 @@ class LessonCatalog(val lessons: List<Lesson>, private val texts: Map<String, St
                 if (dto.id != id) throw InvalidLessonException("$id.json declares the id ${dto.id}")
                 dto.toLesson()
             }
+            val review = json.decodeFromString<ReviewDto>(need("review.json"))
+            checkVersion("review", review.schemaVersion)
+            val questions = review.questions.map { ReviewQuestion(it.lesson, it.step.toStep()) }
             val texts = json.decodeFromString<Map<String, String>>(read("text/$language.json") ?: need("text/$FALLBACK.json"))
-            LessonCatalog(lessons, texts).also { it.validate() }
+            LessonCatalog(lessons, questions, texts).also { it.validate() }
         } catch (e: IllegalArgumentException) { // includes SerializationException
             throw InvalidLessonException("Damaged lesson file", e)
         } catch (e: UnreadableSceneException) {
@@ -68,13 +83,18 @@ class LessonCatalog(val lessons: List<Lesson>, private val texts: Map<String, St
 private fun LessonCatalog.validate() {
     fun check(ok: Boolean, message: () -> String) { if (!ok) throw InvalidLessonException(message()) }
     check(lessons.distinctBy { it.id }.size == lessons.size) { "Two lessons share an id" }
+    for (q in questions) {
+        check(this[q.lessonId] != null) { "Question ${q.step.id} belongs to no lesson" }
+        check(q.step.shows != null && q.step.scene != null) { "Question ${q.step.id} needs a scene and something to assess" }
+    }
     val seen = mutableSetOf<String>()
-    for (lesson in lessons) {
+    for (lesson in lessons + listOfNotNull(review(questions).takeIf { questions.isNotEmpty() })) {
         check(seen.containsAll(lesson.prerequisites)) { "${lesson.id} comes before one of its prerequisites" }
         seen += lesson.id
         check(lesson.steps.isNotEmpty()) { "${lesson.id} has no steps" }
         check(lesson.steps.distinctBy { it.id }.size == lesson.steps.size) { "${lesson.id} repeats a step id" }
-        title(lesson); about(lesson); chapterTitle(lesson.chapter)
+        title(lesson)
+        if (lesson.id != LessonCatalog.REVIEW) { about(lesson); chapterTitle(lesson.chapter) }
         var bench: Bench? = null
         for (step in lesson.steps) {
             val where = "${lesson.id}.${step.id}"
@@ -89,11 +109,12 @@ private fun LessonCatalog.validate() {
                 is Step.Predict -> { missed(lesson, step); step.objective }
                 is Step.Ask -> {
                     check(step.options >= 2 && step.correct in 0 until step.options) { "$where has impossible options" }
-                    repeat(step.options) { option(lesson, step, it) }
+                    repeat(step.options) { option(lesson, step, it); if (it != step.correct) wrong(lesson, step, it) }
                     null
                 }
                 is Step.Read -> null
             } ?: continue
+            more(lesson, step)
             check(step.turnable.isNotEmpty() || step.movable.isNotEmpty()) { "$where gives nothing to change" }
             when (objective) {
                 is Objective.Receives -> check(part(objective.receiver) is Receiver) { "$where: not a receiver" }
@@ -111,6 +132,12 @@ private fun LessonCatalog.validate() {
 
 @Serializable
 private data class IndexDto(val schemaVersion: Int, val lessons: List<String>)
+
+@Serializable
+private data class ReviewDto(val schemaVersion: Int, val questions: List<QuestionDto>)
+
+@Serializable
+private data class QuestionDto(val lesson: String, val step: StepDto)
 
 @Serializable
 private data class LessonDto(
@@ -156,9 +183,9 @@ private data class DoDto(
 private data class AskDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
-    val competency: Competency, val options: Int, val correct: Int,
+    val competency: Competency, val options: Int, val correct: Int, val dark: Boolean = false,
 ) : StepDto {
-    override fun toStep() = Step.Ask(id, scene.toBench(), overlay, turnable, movable, competency, options, correct)
+    override fun toStep() = Step.Ask(id, scene.toBench(), overlay, turnable, movable, competency, options, correct, dark)
 }
 
 @Serializable
