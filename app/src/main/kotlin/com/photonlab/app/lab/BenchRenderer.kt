@@ -1,5 +1,6 @@
 package com.photonlab.app.lab
 
+import android.os.Build
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -11,17 +12,18 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.photonlab.app.ui.LabColours
+import com.photonlab.app.ui.LightMesh
+import com.photonlab.app.ui.LightPainter
+import com.photonlab.app.ui.PlainLight
 import com.photonlab.app.ui.Readout
 import com.photonlab.app.ui.degrees
-import com.photonlab.app.ui.glowingLine
-import com.photonlab.app.ui.glowingSpot
 import com.photonlab.app.ui.milliwatts
-import com.photonlab.app.ui.spectrumLine
 import com.photonlab.learning.Overlay
 import com.photonlab.optics.Angles
 import com.photonlab.optics.Bench
@@ -64,6 +66,11 @@ fun ringRadius(part: OpticalComponent, projection: Projection, density: Float): 
 }
 
 class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
+    private val mesh = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) LightMesh() else null
+
+    private fun DrawScope.light(content: LightPainter.() -> Unit) =
+        if (mesh == null) PlainLight(this).content() else mesh.draw(drawContext.canvas.nativeCanvas, density, content)
+
     override fun DrawScope.draw(frame: BenchFrame) {
         val p = frame.projection
         val scale = p.pixelsPerMetre.toFloat()
@@ -71,13 +78,13 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         drawSurface(frame)
         parts.forEach { drawPartShadow(it, p.toScreen(it.pose.position), scale) }
         // Light goes under the parts, so a beam's bloom stops at whatever the beam hits.
-        frame.beams?.let { drawBeams(it, p, frame.lightLevel) }
+        frame.beams?.let { light { drawBeams(it, p, frame.lightLevel) } }
         for (part in parts) {
             drawPart(part, p.toScreen(part.pose.position), scale, frame.beams?.arriving?.get(part.id)?.let { (hue, strength) -> lerp(Color.Black, hue, strength) })
         }
         frame.light?.let { light ->
             frame.beams?.let {
-                drawSpots(it, p, frame.lightLevel)
+                light { drawSpots(it, p, frame.lightLevel) }
                 if (frame.overlay != Overlay.None) drawNormals(it, p, withAngles = frame.overlay == Overlay.Angles)
             }
             drawReadings(light, frame)
@@ -131,14 +138,10 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
             return centre + Offset(cos(a).toFloat(), -sin(a).toFloat()) * distance
         }
         drawCircle(LabColours.Text, radius, centre, alpha = 0.09f * level, style = Stroke(22.dp.toPx()))
-        for (tick in 0 until 360 step 10) {
-            val major = tick % 90 == 0
-            val length = (if (major) 10 else if (tick % 30 == 0) 7 else 4).dp.toPx()
-            val outer = radius + 11.dp.toPx()
-            drawLine(
-                LabColours.Text, around(tick.toDouble(), outer), around(tick.toDouble(), outer - length),
-                (if (major) 1.5 else 1.0).dp.toPx(), alpha = (if (major) 0.8f else 0.4f) * level,
-            )
+        val outer = radius + 11.dp.toPx()
+        for ((ticks, length, alpha) in RING_MARKS) {
+            val ends = ticks.flatMap { listOf(around(it.toDouble(), outer), around(it.toDouble(), outer - length.dp.toPx())) }
+            drawPoints(ends, PointMode.Lines, LabColours.Text, 1.2.dp.toPx(), alpha = alpha * level)
         }
         val knob = around(Angles.toDegrees(part.pose.rotation), radius)
         val size = 11.dp.toPx()
@@ -151,18 +154,18 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         )
     }
 
-    private fun DrawScope.drawBeams(beams: Beams, p: Projection, level: Float) {
+    private fun LightPainter.drawBeams(beams: Beams, p: Projection, level: Float) {
         for (b in beams.all) {
             if (b.isTooFaint) continue
             val from = p.toScreen(b.start)
             val to = p.toScreen(b.end)
-            if (b.inSpectrum) spectrumLine(b.colour, from, to, b.strength * b.strength * b.strength * level)
-            else glowingLine(b.colour, from, to, b.strength * level)
+            if (b.inSpectrum) spectrum(b.colour, from, to, b.strength * b.strength * b.strength * level)
+            else beam(b.colour, from, to, b.strength * level)
         }
     }
 
     /** Scattered light where each beam lands. */
-    private fun DrawScope.drawSpots(beams: Beams, p: Projection, level: Float) {
+    private fun LightPainter.drawSpots(beams: Beams, p: Projection, level: Float) {
         for (b in beams.all) {
             if (b.isTooFaint) continue
             val hit = b.hit ?: continue
@@ -171,13 +174,13 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
             // Neighbours in a spectrum land close together, and their spots add up.
             val seen = level * if (b.inSpectrum) 0.1f * b.fraction.toFloat() else b.strength
             when (hit.kind) {
-                HitKind.Reflected -> glowingSpot(hue, at, 14.dp, 0.55f * seen)
+                HitKind.Reflected -> spot(hue, at, 14f, 0.55f * seen)
                 // A polished surface scatters very little.
-                HitKind.Refracted, HitKind.TotallyReflected -> glowingSpot(hue, at, 9.dp, 0.3f * seen)
-                HitKind.Absorbed -> glowingSpot(hue, at, 20.dp, 0.75f * seen)
-                HitKind.Detected -> glowingSpot(hue, at, 44.dp, 0.6f * seen)
+                HitKind.Refracted, HitKind.TotallyReflected -> spot(hue, at, 9f, 0.3f * seen)
+                HitKind.Absorbed -> spot(hue, at, 20f, 0.75f * seen)
+                HitKind.Detected -> spot(hue, at, 44f, 0.6f * seen)
             }
-            if (hit.kind == HitKind.Absorbed || hit.kind == HitKind.Detected) glowingSpot(Color.White, at, 5.dp, 0.8f * seen)
+            if (hit.kind == HitKind.Absorbed || hit.kind == HitKind.Detected) spot(Color.White, at, 5f, 0.8f * seen)
         }
     }
 
@@ -260,6 +263,10 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
 
     private companion object {
         const val MAX_ANGLES = 6
+
+        /** Degrees, length in dp and opacity, for marks every 90°, 30° and 10°. */
+        val RING_MARKS = (0 until 360 step 10).groupBy { if (it % 90 == 0) 10 else if (it % 30 == 0) 7 else 4 }
+            .map { (length, ticks) -> Triple(ticks, length, if (length == 10) 0.8f else 0.4f) }
 
         /** The fraction of its source's power from which a beam gets its angles drawn. */
         const val STRONG = 0.1

@@ -14,7 +14,7 @@ import kotlin.math.exp
  * Bell-shaped falloff from the middle (1) to the edge (0). Keep this short: a gradient of more than about
  * eight steps can't be computed directly by the GPU, which then needs a texture for it.
  */
-private val FALLOFF = List(5) { i ->
+internal val FALLOFF = List(5) { i ->
     val t = i / 4f
     t to (exp(-4.5f * t * t) - exp(-4.5f)) / (1 - exp(-4.5f))
 }
