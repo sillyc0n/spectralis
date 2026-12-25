@@ -14,6 +14,7 @@ import com.photonlab.optics.Pose
 import com.photonlab.optics.Prism
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.Vec2
+import com.photonlab.optics.WhiteLamp
 import com.photonlab.storage.ExperimentRepository
 import com.photonlab.storage.LabSettings
 import com.photonlab.storage.LoadedExperiment
@@ -33,11 +34,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class PartKind { Laser, Mirror, Receiver, Block, ClearBlock, Prism }
+enum class PartKind { Laser, Lamp, Mirror, Receiver, Block, ClearBlock, Prism }
 
 val OpticalComponent.kind: PartKind
     get() = when (this) {
         is LaserSource -> PartKind.Laser
+        is WhiteLamp -> PartKind.Lamp
         is PlaneMirror -> PartKind.Mirror
         is Receiver -> PartKind.Receiver
         is Obstacle -> PartKind.Block
@@ -50,6 +52,7 @@ fun newPart(kind: PartKind, id: String): OpticalComponent {
     val pose = Pose(Vec2.Zero)
     return when (kind) {
         PartKind.Laser -> LaserSource(id, pose)
+        PartKind.Lamp -> WhiteLamp(id, pose)
         PartKind.Mirror -> PlaneMirror(id, pose)
         PartKind.Receiver -> Receiver(id, pose)
         PartKind.Block -> Obstacle(id, pose)

@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "chapter": "colour",
+  "id": "pick-a-colour",
+  "concept": "dispersion",
+  "mathematics": [
+    "angles"
+  ],
+  "prerequisites": [
+    "split-again"
+  ],
+  "steps": [
+    {
+      "type": "do",
+      "id": "green",
+      "objective": {
+        "type": "receivesColour",
+        "receiver": "receiver",
+        "atLeast": 8e-05,
+        "fromNanometres": 500,
+        "toNanometres": 560
+      },
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "whiteLamp",
+            "id": "lamp",
+            "x": -0.2,
+            "y": 0.2,
+            "rotation": 0.0,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.0,
+            "y": 0.18,
+            "rotation": 0.9948376736,
+            "material": "flint",
+            "side": 0.1,
+            "apexAngle": 1.0471975512
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.1499,
+            "y": -0.2086,
+            "rotation": 1.9137535248,
+            "aperture": 0.009
+          }
+        ]
+      },
+      "turnable": [
+        "prism"
+      ]
+    },
+    {
+      "type": "ask",
+      "id": "glass",
+      "competency": "prediction",
+      "options": 3,
+      "correct": 1,
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "whiteLamp",
+            "id": "lamp",
+            "x": -0.2,
+            "y": 0.2,
+            "rotation": 0.0,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.0,
+            "y": 0.18,
+            "rotation": 0.9948376736,
+            "material": "flint",
+            "side": 0.1,
+            "apexAngle": 1.0471975512
+          }
+        ]
+      }
+    },
+    {
+      "type": "read",
+      "id": "see",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "whiteLamp",
+            "id": "lamp",
+            "x": -0.2,
+            "y": 0.2,
+            "rotation": 0.0,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.0,
+            "y": 0.18,
+            "rotation": 0.9948376736,
+            "material": "glass",
+            "side": 0.1,
+            "apexAngle": 1.0471975512
+          }
+        ]
+      },
+      "turnable": [
+        "prism"
+      ]
+    }
+  ]
+}

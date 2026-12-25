@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "chapter": "colour",
+  "id": "inside-white",
+  "concept": "dispersion",
+  "mathematics": [
+    "angles"
+  ],
+  "prerequisites": [
+    "how-much"
+  ],
+  "steps": [
+    {
+      "type": "read",
+      "id": "spectrum",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "whiteLamp",
+            "id": "lamp",
+            "x": -0.2,
+            "y": 0.2,
+            "rotation": 0.0,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.0,
+            "y": 0.18,
+            "rotation": 0.9948376736,
+            "material": "flint",
+            "side": 0.1,
+            "apexAngle": 1.0471975512
+          }
+        ]
+      },
+      "turnable": [
+        "prism"
+      ]
+    },
+    {
+      "type": "ask",
+      "id": "most",
+      "competency": "observation",
+      "options": 3,
+      "correct": 2,
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "whiteLamp",
+            "id": "lamp",
+            "x": -0.2,
+            "y": 0.2,
+            "rotation": 0.0,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.0,
+            "y": 0.18,
+            "rotation": 0.9948376736,
+            "material": "flint",
+            "side": 0.1,
+            "apexAngle": 1.0471975512
+          }
+        ]
+      }
+    },
+    {
+      "type": "ask",
+      "id": "why",
+      "competency": "explanation",
+      "options": 3,
+      "correct": 0
+    }
+  ]
+}

@@ -5,7 +5,7 @@
 - [x] **M2 First simulation:** ray tracer, reflection, beams, receiver readings, angle overlay; turn a mirror to hit a target
 - [x] **M3 First lessons:** `:learning` module, lesson format, five reflection lessons, saved progress
 - [x] **M4 Refraction:** transparent blocks and prisms, Snell, Fresnel, total internal reflection, four lessons
-- [ ] **M5 Dispersion:** Sellmeier glasses, prism
+- [x] **M5 Dispersion:** Sellmeier materials, flint glass, white lamp, spectrum, three lessons
 - [ ] **M6 Campaign:** chapters, progress, hints, assessment
 - [ ] **M7 Engineering projects**
 - [ ] **M8 Wave optics**
@@ -16,8 +16,8 @@
   waves bring in M8.
 - Moving a part by drag has no equivalent for screen readers; turning does. *Straight lines* needs it.
 - Lessons are in English only. Diffuse reflection and curved mirrors, from the brief's chapter 2, are not covered.
-- On a real phone (debug build, Milestone 3) about 11% of frames were late. The emulators show none, so the cause
-  isn't known yet.
+- Judge smoothness on release builds only. Turning a prism in white light on the Android 9 emulator gave 0 to 0.3%
+  late frames in release and 17 to 42% in debug. Release has yet to be measured on a real phone.
 
 ## Open questions
 

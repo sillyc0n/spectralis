@@ -97,42 +97,42 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
     private var cutOff = 0.0
 
     fun run(): TraceResult {
-        val lasers = bench.components.filterIsInstance<LaserSource>()
-        lasers.forEach(::follow)
-        return TraceResult(segments, received, lasers.sumOf { it.power }, absorbed, escaped, cutOff)
+        val sources = bench.components.filterIsInstance<LightSource>()
+        for (source in sources) source.emission.forEach { follow(source, it) }
+        return TraceResult(segments, received, sources.sumOf { s -> s.emission.sumOf { it.power } }, absorbed, escaped, cutOff)
     }
 
-    private fun follow(laser: LaserSource) {
-        if (laser.power == 0.0) return
-        val origin = laser.pose.position
+    private fun follow(source: LightSource, light: Emission) {
+        if (light.power == 0.0) return
+        val origin = source.pose.position
 
-        // A laser pushed inside an opaque part can't shine out of it.
-        if (bench.components.any { it !== laser && it !is TransparentComponent && it.pose.toLocal(origin) in it.housing }) {
-            absorbed += laser.power
+        // A source pushed inside an opaque part can't shine out of it.
+        if (bench.components.any { it !== source && it !is TransparentComponent && it.pose.toLocal(origin) in it.housing }) {
+            absorbed += light.power
             return
         }
-        // First in, first out: the order of segments follows the light outwards from the laser.
+        // First in, first out: the order of segments follows the light outwards from the source.
         val waiting = ArrayDeque<Ray>()
-        waiting += Ray(origin, laser.pose.forward, laser.power, 0, surfaces.filter { it.owner === laser })
+        waiting += Ray(origin, source.pose.forward, light.power, 0, surfaces.filter { it.owner === source })
         while (waiting.isNotEmpty()) {
             val ray = waiting.removeFirst()
             if (ray.bounces > limits.maxBounces || segments.size >= limits.maxSegments ||
-                ray.power < laser.power * limits.minPowerFraction
+                ray.power < light.power * limits.minPowerFraction
             ) {
                 cutOff += ray.power
             } else {
-                waiting += advance(ray, laser)
+                waiting += advance(ray, source.id, light.wavelength)
             }
         }
     }
 
     /** Takes [ray] to the next surface and returns what leaves it. */
-    private fun advance(ray: Ray, laser: LaserSource): List<Ray> {
+    private fun advance(ray: Ray, sourceId: String, wavelength: Wavelength): List<Ray> {
         val direction = ray.direction
         val struck = nearest(ray)
         if (struck == null) {
             val end = ray.start + direction * (2 * hypot(bench.width, bench.height))
-            segments += RaySegment(laser.id, ray.start, end, direction, laser.wavelength, ray.power, null)
+            segments += RaySegment(sourceId, ray.start, end, direction, wavelength, ray.power, null)
             escaped += ray.power
             return emptyList()
         }
@@ -148,7 +148,7 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
                 reflected, reflected?.let { angleBetween(it, normal) },
                 refracted, refracted?.let { angleBetween(it, -normal) },
             )
-            segments += RaySegment(laser.id, ray.start, point, direction, laser.wavelength, ray.power, hit)
+            segments += RaySegment(sourceId, ray.start, point, direction, wavelength, ray.power, hit)
         }
         fun onward(towards: Vec2, power: Double, ignoring: List<Surface>) =
             Ray(point, towards, power, ray.bounces + 1, ignoring)
@@ -176,8 +176,8 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
                 if (kept == 0.0) emptyList() else listOf(onward(outgoing, kept, surfaces.filter { it.owner === surface.owner }))
             }
             SurfaceAction.Refract -> {
-                val before = indexAt(point + normal * BESIDE, laser.wavelength)
-                val after = indexAt(point - normal * BESIDE, laser.wavelength)
+                val before = indexAt(point + normal * BESIDE, wavelength)
+                val after = indexAt(point - normal * BESIDE, wavelength)
                 val outgoing = reflect(direction, normal)
                 val through = refract(direction, normal, before, after)
                 if (through == null) {

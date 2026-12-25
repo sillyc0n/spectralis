@@ -22,6 +22,8 @@ import com.photonlab.optics.Polygon
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.TransparentComponent
 import com.photonlab.optics.Vec2
+import com.photonlab.optics.Wavelength
+import com.photonlab.optics.WhiteLamp
 
 /** The room light comes from the upper left of the screen, whichever way a part is turned. */
 private val ROOM_LIGHT = Vec2(-0.6, 0.8)
@@ -36,6 +38,7 @@ fun DrawScope.drawPart(part: OpticalComponent, origin: Offset, pixelsPerMetre: F
         val art = PartArt(this, pixelsPerMetre, ROOM_LIGHT.rotated(-part.pose.rotation))
         when (part) {
             is LaserSource -> art.laser(spectralColour(part.wavelength))
+            is WhiteLamp -> art.lamp()
             is PlaneMirror -> art.mirror(part.length.toFloat())
             is Receiver -> art.receiver(part.aperture.toFloat(), arriving)
             is Obstacle -> art.block(part.width.toFloat(), part.height.toFloat())
@@ -84,6 +87,7 @@ private val Material.tint: Color
         Material.Water -> Color(0xFF6FB4DC)
         Material.Acrylic -> Color(0xFFC9D6DC)
         Material.Glass -> Color(0xFFA5DCC8)
+        Material.Flint -> Color(0xFFE0D3A4)
         Material.Diamond -> Color(0xFFEAF2FF)
     }
 
@@ -130,6 +134,20 @@ private class PartArt(private val scope: DrawScope, private val scale: Float, pr
             startY = -0.016f * scale, endY = 0.016f * scale,
         ), corner = 0f)
         box(-0.005f, 0f, 0.006f, Brush.verticalGradient(listOf(Color(0xFF070909), Color(0xFF070909))), corner = 0.001f)
+    }
+
+    /** The laser's body, with a band of the spectrum in place of its single-colour collar. */
+    fun lamp() {
+        laser(Color.White)
+        val bands = 6
+        for (i in 0 until bands) {
+            val x = -0.036f + i * 0.0025f
+            val hue = spectralColour(Wavelength.ofNanometres(690.0 - 50.0 * i))
+            box(x, x + 0.0026f, 0.016f, Brush.verticalGradient(
+                listOf(lerp(hue, Color.Black, 0.6f), hue, lerp(hue, Color.Black, 0.7f)),
+                startY = -0.016f * scale, endY = 0.016f * scale,
+            ), corner = 0f)
+        }
     }
 
     fun mirror(length: Float) {

@@ -2,7 +2,7 @@
 
 *Learn to control light.* An offline Android optics laboratory and puzzle game.
 
-**Status: Milestone 4.** Nine short lessons lead from "light travels straight" to total internal reflection, and
+**Status: Milestone 5.** Twelve short lessons lead from "light travels straight" to taking white light apart, and
 an open laboratory lets you build your own setups. All light is calculated by a tested ray tracer. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Build

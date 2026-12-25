@@ -21,13 +21,12 @@ import com.photonlab.app.ui.degrees
 import com.photonlab.app.ui.glowingLine
 import com.photonlab.app.ui.glowingSpot
 import com.photonlab.app.ui.milliwatts
-import com.photonlab.app.ui.spectralColour
+import com.photonlab.app.ui.spectrumLine
 import com.photonlab.learning.Overlay
 import com.photonlab.optics.Angles
 import com.photonlab.optics.Bench
 import com.photonlab.optics.HitKind
 import com.photonlab.optics.OpticalComponent
-import com.photonlab.optics.RaySegment
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.TraceResult
 import com.photonlab.optics.Vec2
@@ -36,7 +35,6 @@ import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** Everything needed to draw one frame. */
 class BenchFrame(
@@ -45,6 +43,7 @@ class BenchFrame(
     val projection: Projection,
     /** What the engine calculated, or null while the light is off. */
     val light: TraceResult?,
+    val beams: Beams?,
     val overlay: Overlay,
     /** Shown only while a part is being moved, when it helps to see where parts can go. */
     val showGrid: Boolean,
@@ -72,13 +71,15 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         drawSurface(frame)
         parts.forEach { drawPartShadow(it, p.toScreen(it.pose.position), scale) }
         // Light goes under the parts, so a beam's bloom stops at whatever the beam hits.
-        frame.light?.let { drawBeams(it, p, frame.lightLevel) }
+        frame.beams?.let { drawBeams(it, p, frame.lightLevel) }
         for (part in parts) {
-            drawPart(part, p.toScreen(part.pose.position), scale, frame.light?.let { arrivingAt(part, it) })
+            drawPart(part, p.toScreen(part.pose.position), scale, frame.beams?.arriving?.get(part.id)?.let { (hue, strength) -> lerp(Color.Black, hue, strength) })
         }
         frame.light?.let { light ->
-            drawSpots(light, p, frame.lightLevel)
-            if (frame.overlay != Overlay.None) drawNormals(light, p, withAngles = frame.overlay == Overlay.Angles)
+            frame.beams?.let {
+                drawSpots(it, p, frame.lightLevel)
+                if (frame.overlay != Overlay.None) drawNormals(it, p, withAngles = frame.overlay == Overlay.Angles)
+            }
             drawReadings(light, frame)
         }
         frame.selected?.let { drawRing(it, p, frame.ringLevel) }
@@ -150,31 +151,25 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         )
     }
 
-    /** The colour in a receiver's opening: that of the strongest beam entering it, dimmed to match. */
-    private fun arrivingAt(part: OpticalComponent, light: TraceResult): Color? {
-        val beam = light.segments.filter { it.hit?.kind == HitKind.Detected && it.hit?.componentId == part.id }
-            .maxByOrNull { it.power } ?: return null
-        return lerp(Color.Black, spectralColour(beam.wavelength), strength(beam, light.segments.maxOf { it.power }))
-    }
-
-    private fun DrawScope.drawBeams(light: TraceResult, p: Projection, level: Float) {
-        val brightest = light.segments.maxOfOrNull { it.power } ?: return
-        for (s in light.segments) {
-            val seen = strength(s, brightest)
-            if (seen < FAINTEST) continue
-            glowingLine(spectralColour(s.wavelength), p.toScreen(s.start), p.toScreen(s.end), seen * level)
+    private fun DrawScope.drawBeams(beams: Beams, p: Projection, level: Float) {
+        for (b in beams.all) {
+            if (b.isTooFaint) continue
+            val from = p.toScreen(b.start)
+            val to = p.toScreen(b.end)
+            if (b.inSpectrum) spectrumLine(b.colour, from, to, b.strength * b.strength * b.strength * level)
+            else glowingLine(b.colour, from, to, b.strength * level)
         }
     }
 
     /** Scattered light where each beam lands. */
-    private fun DrawScope.drawSpots(light: TraceResult, p: Projection, level: Float) {
-        val brightest = light.segments.maxOfOrNull { it.power } ?: return
-        for (s in light.segments) {
-            val hit = s.hit ?: continue
-            val hue = spectralColour(s.wavelength)
+    private fun DrawScope.drawSpots(beams: Beams, p: Projection, level: Float) {
+        for (b in beams.all) {
+            if (b.isTooFaint) continue
+            val hit = b.hit ?: continue
+            val hue = b.colour
             val at = p.toScreen(hit.point)
-            val seen = strength(s, brightest) * level
-            if (seen < FAINTEST) continue
+            // Neighbours in a spectrum land close together, and their spots add up.
+            val seen = level * if (b.inSpectrum) 0.1f * b.fraction.toFloat() else b.strength
             when (hit.kind) {
                 HitKind.Reflected -> glowingSpot(hue, at, 14.dp, 0.55f * seen)
                 // A polished surface scatters very little.
@@ -186,17 +181,14 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         }
     }
 
-    /** How brightly to draw a beam. Square root, so that ones a hundred times weaker can still be seen. */
-    private fun strength(s: RaySegment, brightest: Double) = sqrt(s.power / brightest).toFloat()
-
     /**
      * The surface normal, and optionally the measured angles, where the first few strong beams meet a
      * mirror or a boundary. The faint reflections inside glass are left out, or they would bury the rest.
      */
-    private fun DrawScope.drawNormals(light: TraceResult, p: Projection, withAngles: Boolean) {
+    private fun DrawScope.drawNormals(beams: Beams, p: Projection, withAngles: Boolean) {
         val labels = mutableListOf<Rect>()
-        val brightest = light.segments.maxOfOrNull { it.power } ?: return
-        val strong = light.segments.filter { it.power >= brightest * STRONG }
+        // Each colour of a spectrum has its own angles, and there is no room for them all.
+        val strong = beams.all.filter { it.fraction >= STRONG && !it.inSpectrum }
         for (s in strong.filter { it.hit?.outgoing != null || it.hit?.refracted != null }.take(MAX_ANGLES)) {
             val hit = s.hit ?: continue
             val at = p.toScreen(hit.point)
@@ -210,9 +202,13 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
             // Light going straight through has nothing to measure.
             if (!withAngles || (hit.refracted != null && hit.incidenceAngle < 1e-3)) continue
             // The other angle worth reading: across the boundary if light gets through, else back from it.
-            val other = hit.refracted?.let { Triple(-hit.normal, it, hit.refractionAngle!!) }
-                ?: Triple(hit.normal, hit.outgoing!!, hit.reflectionAngle!!)
-            for ((axis, ray, size) in listOf(Triple(hit.normal, -s.direction, hit.incidenceAngle), other)) {
+            // Mixed light has no single angle of refraction.
+            val other = when {
+                hit.refracted == null -> Triple(hit.normal, hit.outgoing!!, hit.reflectionAngle!!)
+                s.isMixed -> null
+                else -> Triple(-hit.normal, hit.refracted!!, hit.refractionAngle!!)
+            }
+            for ((axis, ray, size) in listOfNotNull(Triple(hit.normal, -s.direction, hit.incidenceAngle), other)) {
                 val normal = axis.angle
                 val turn = atan2(axis cross ray, axis dot ray)
                 val radius = 28.dp.toPx()
@@ -265,10 +261,7 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
     private companion object {
         const val MAX_ANGLES = 6
 
-        /** Beams weaker than this aren't drawn: about 1/2500 of the brightest one's power. */
-        const val FAINTEST = 0.02f
-
-        /** The fraction of the brightest beam's power from which a beam gets its angles drawn. */
+        /** The fraction of its source's power from which a beam gets its angles drawn. */
         const val STRONG = 0.1
 
         /** Less than this would be shown as zero. */

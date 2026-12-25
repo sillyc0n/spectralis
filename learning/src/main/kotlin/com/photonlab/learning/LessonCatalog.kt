@@ -97,6 +97,7 @@ private fun LessonCatalog.validate() {
             check(step.turnable.isNotEmpty() || step.movable.isNotEmpty()) { "$where gives nothing to change" }
             when (objective) {
                 is Objective.Receives -> check(part(objective.receiver) is Receiver) { "$where: not a receiver" }
+                is Objective.ReceivesColour -> check(part(objective.receiver) is Receiver) { "$where: not a receiver" }
                 is Objective.Incidence -> check(part(objective.component).let { it is PlaneMirror || it is TransparentComponent }) {
                     "$where: not a mirror or a transparent part"
                 }

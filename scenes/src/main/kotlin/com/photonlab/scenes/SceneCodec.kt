@@ -12,6 +12,7 @@ import com.photonlab.optics.Prism
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.Vec2
 import com.photonlab.optics.Wavelength
+import com.photonlab.optics.WhiteLamp
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -29,8 +30,8 @@ class UnreadableSceneException(message: String, cause: Throwable? = null) : Exce
  * All quantities are SI; angles are radians.
  */
 object SceneCodec {
-    /** 2 added glass blocks and prisms. A version 1 file is also a valid version 2 file. */
-    const val VERSION = 2
+    /** 2 added glass blocks and prisms; 3 added white lamps and flint glass. Older files are valid newer ones. */
+    const val VERSION = 3
 
     private val json = Json {
         encodeDefaults = true
@@ -86,6 +87,16 @@ private data class LaserDto(
     override val y: Double,
     override val rotation: Double,
     val vacuumWavelength: Double,
+    val power: Double,
+) : ComponentDto
+
+@Serializable
+@SerialName("whiteLamp")
+private data class WhiteLampDto(
+    override val id: String,
+    override val x: Double,
+    override val y: Double,
+    override val rotation: Double,
     val power: Double,
 ) : ComponentDto
 
@@ -150,6 +161,7 @@ private enum class MaterialDto(val material: Material) {
     @SerialName("water") Water(Material.Water),
     @SerialName("acrylic") Acrylic(Material.Acrylic),
     @SerialName("glass") Glass(Material.Glass),
+    @SerialName("flint") Flint(Material.Flint),
     @SerialName("diamond") Diamond(Material.Diamond),
 }
 
@@ -160,6 +172,7 @@ private fun OpticalComponent.toDto(): ComponentDto {
     val r = pose.rotation
     return when (this) {
         is LaserSource -> LaserDto(id, x, y, r, wavelength.metres, power)
+        is WhiteLamp -> WhiteLampDto(id, x, y, r, power)
         is PlaneMirror -> PlaneMirrorDto(id, x, y, r, length, reflectance)
         is Receiver -> ReceiverDto(id, x, y, r, aperture)
         is Obstacle -> ObstacleDto(id, x, y, r, width, height)
@@ -172,6 +185,7 @@ private fun ComponentDto.toComponent(): OpticalComponent {
     val pose = Pose(Vec2(x, y), rotation)
     return when (this) {
         is LaserDto -> LaserSource(id, pose, Wavelength(vacuumWavelength), power)
+        is WhiteLampDto -> WhiteLamp(id, pose, power)
         is PlaneMirrorDto -> PlaneMirror(id, pose, length, reflectance)
         is ReceiverDto -> Receiver(id, pose, aperture)
         is ObstacleDto -> Obstacle(id, pose, width, height)

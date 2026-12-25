@@ -53,6 +53,28 @@ sealed interface Objective {
         }
     }
 
+    /**
+     * [receiver] collects at least [atLeast] watts, and nearly all of it, [PURITY], has a wavelength
+     * between [fromNanometres] and [toNanometres].
+     */
+    @Serializable
+    @SerialName("receivesColour")
+    data class ReceivesColour(
+        val receiver: String, val atLeast: Double, val fromNanometres: Double, val toNanometres: Double,
+    ) : Objective {
+        override fun isMet(light: TraceResult): Boolean {
+            val arriving = light.segments.filter { it.hit?.kind == HitKind.Detected && it.hit?.componentId == receiver }
+            val total = arriving.sumOf { it.power }
+            // Rounding must not exclude a wavelength that lies exactly on a limit.
+            val wanted = arriving.filter { it.wavelength.nanometres in fromNanometres - 0.01..toNanometres + 0.01 }.sumOf { it.power }
+            return total >= atLeast && wanted >= total * PURITY
+        }
+
+        private companion object {
+            const val PURITY = 0.95
+        }
+    }
+
     /** Most of the light is totally reflected inside [component], no further than [atMost] degrees from the normal. */
     @Serializable
     @SerialName("totalReflection")

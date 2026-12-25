@@ -62,10 +62,11 @@ fun BenchView(
     var moving by remember { mutableStateOf(false) }
     val lightLevel = fadeIn(light != null, 350)
     val ringLevel = fadeIn(state.selectedId, 160)
+    val beams = remember(light) { light?.let(::Beams) }
     val renderer = remember(text) { CanvasBenchRenderer(text) }
     Canvas(modifier.clipToBounds().pointerInput(actions) { benchGestures({ latest }, actions) { moving = it } }) {
         val frame = BenchFrame(
-            bench, state.selected, Projection(state.viewport, size, bench), light, state.overlay, moving,
+            bench, state.selected, Projection(state.viewport, size, bench), light, beams, state.overlay, moving,
             lightLevel.value, ringLevel.value,
         )
         with(renderer) { draw(frame) }

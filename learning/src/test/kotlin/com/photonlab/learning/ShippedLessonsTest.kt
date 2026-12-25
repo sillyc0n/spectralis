@@ -34,7 +34,7 @@ class ShippedLessonsTest {
     }
 
     @Test fun `every lesson can be finished and nothing is solved at the start`() {
-        assertEquals(9, catalog.lessons.size)
+        assertEquals(12, catalog.lessons.size)
         for (lesson in catalog.lessons) {
             var s = LessonSession.start(lesson)
             while (true) {
@@ -106,6 +106,12 @@ class ShippedLessonsTest {
         assertEquals(198_000.0, Material.Glass.speedOfLight(yellow) / 1000, 500.0)
         assertEquals("2.42 1.52 1.33", listOf(Material.Diamond, Material.Glass, Material.Water)
             .joinToString(" ") { "%.2f".format(java.util.Locale.ROOT, it.refractiveIndex(yellow)) })
+    }
+
+    @Test fun `indices quoted in the colour lessons are right`() {
+        fun quoted(m: Material) = listOf(400.0, 700.0).map { "%.2f".format(java.util.Locale.ROOT, m.refractiveIndex(Wavelength.ofNanometres(it))) }
+        assertEquals(listOf("1.85", "1.77"), quoted(Material.Flint))
+        assertEquals(listOf("1.53", "1.51"), quoted(Material.Glass))
     }
 
     @Test fun `the prism reflects everything in glass and loses most of it in water`() {

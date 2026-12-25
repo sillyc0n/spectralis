@@ -11,6 +11,7 @@ import com.photonlab.optics.Prism
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.Vec2
 import com.photonlab.optics.Wavelength
+import com.photonlab.optics.WhiteLamp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -25,6 +26,7 @@ class SceneCodecTest {
                 PlaneMirror("b", Pose(Vec2(0.0, 0.0), 3.0), 0.05, 0.95),
                 Receiver("c", Pose(Vec2(0.2, 0.1)), 0.02),
                 Obstacle("d", Pose(Vec2(0.2, -0.1)), 0.03, 0.04),
+                WhiteLamp("w", Pose(Vec2(0.0, 0.1), 0.2), 2e-3),
             ) + Material.entries.flatMap {
                 listOf(GlassBlock("g$it", Pose(Vec2.Zero, 0.5), it, 0.05, 0.07), Prism("p$it", Pose(Vec2.Zero), it, 0.06, 1.2))
             },
@@ -51,6 +53,17 @@ class SceneCodecTest {
         val expected = listOf(
             GlassBlock("glass-1", Pose(Vec2(0.1, 0.0)), Material.Water, 0.06, 0.1),
             Prism("prism-1", Pose(Vec2.Zero, 1.0), Material.Diamond, 0.08, 1.5),
+        )
+        assertEquals(expected, SceneCodec.decode(text).components)
+    }
+
+    @Test fun `version 3 files stay readable`() {
+        val text = """{"schemaVersion":3,"width":0.6,"height":0.6,"components":[
+            {"type":"whiteLamp","id":"lamp-1","x":0.1,"y":0.0,"rotation":0.0,"power":0.001},
+            {"type":"prism","id":"prism-1","x":0.0,"y":0.0,"rotation":1.0,"material":"flint","side":0.08,"apexAngle":1.0}]}"""
+        val expected = listOf(
+            WhiteLamp("lamp-1", Pose(Vec2(0.1, 0.0))),
+            Prism("prism-1", Pose(Vec2.Zero, 1.0), Material.Flint, 0.08, 1.0),
         )
         assertEquals(expected, SceneCodec.decode(text).components)
     }

@@ -44,6 +44,14 @@ Idealised behaviour is labelled in the app. The laboratory never draws a beam th
 
 Numbers quoted in the text are checked against the engine by a test.
 
+## The colour chapter
+
+| Lesson | Teaches | Help on the bench |
+|---|---|---|
+| Inside white light | order of the spectrum; why colours separate | none |
+| Can it split again? | colours come from the light, not from the prism | none |
+| Pick a colour | choosing a wavelength; comparing two glasses | none |
+
 ## How answers count
 
 - Only `ask` and `predict` steps count, each towards one competency. Progress shows those right first time.

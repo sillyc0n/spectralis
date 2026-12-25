@@ -20,25 +20,61 @@ public sealed interface OpticalComponent {
     public fun withPose(pose: Pose): OpticalComponent
 }
 
+/** One collimated beam leaves the origin along +x, carrying every part of [emission]. */
+public sealed interface LightSource : OpticalComponent {
+    public val emission: List<Emission>
+}
+
+/** Light of one wavelength; [power] is in watts. */
+public data class Emission(val wavelength: Wavelength, val power: Double)
+
 /** Emits one collimated monochromatic beam from the origin along +x. [power] is in watts. */
 public data class LaserSource(
     override val id: String,
     override val pose: Pose,
     val wavelength: Wavelength = Wavelength.ofNanometres(589.0),
     val power: Double = 1e-3,
-) : OpticalComponent {
+) : LightSource {
     init {
         require(power.isFinite() && power >= 0.0) { "Power must not be negative" }
     }
 
-    override val housing: Polygon get() = HOUSING
+    override val emission: List<Emission> get() = listOf(Emission(wavelength, power))
+
+    override val housing: Polygon get() = SOURCE_HOUSING
 
     override fun withPose(pose: Pose): LaserSource = copy(pose = pose)
+}
 
-    private companion object {
-        val HOUSING = Polygon.rectangle(minX = -0.090, maxX = 0.0, halfHeight = 0.016)
+/**
+ * White light with equal power at every visible wavelength, as a collimated beam of [power] watts.
+ * The continuous spectrum is represented by [SAMPLES] evenly spaced wavelengths.
+ */
+public data class WhiteLamp(
+    override val id: String,
+    override val pose: Pose,
+    val power: Double = 1e-3,
+) : LightSource {
+    init {
+        require(power.isFinite() && power >= 0.0) { "Power must not be negative" }
+    }
+
+    override val emission: List<Emission>
+        get() = WAVELENGTHS.map { Emission(it, power / SAMPLES) }
+
+    override val housing: Polygon get() = SOURCE_HOUSING
+
+    override fun withPose(pose: Pose): WhiteLamp = copy(pose = pose)
+
+    public companion object {
+        public const val SAMPLES: Int = 31
+
+        /** From 400 to 700 nm. */
+        public val WAVELENGTHS: List<Wavelength> = List(SAMPLES) { Wavelength.ofNanometres(400.0 + 10.0 * it) }
     }
 }
+
+private val SOURCE_HOUSING = Polygon.rectangle(minX = -0.090, maxX = 0.0, halfHeight = 0.016)
 
 /**
  * A flat front-surface mirror. The reflecting face is the segment x = 0, |y| ≤ length / 2.

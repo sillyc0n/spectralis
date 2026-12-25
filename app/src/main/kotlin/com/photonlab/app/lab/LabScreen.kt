@@ -78,12 +78,14 @@ import com.photonlab.optics.Receiver
 import com.photonlab.optics.TraceResult
 import com.photonlab.optics.TransparentComponent
 import com.photonlab.optics.Wavelength
+import com.photonlab.optics.WhiteLamp
 import com.photonlab.optics.trace
 import kotlin.math.round
 
 val PartKind.label: Int
     @StringRes get() = when (this) {
         PartKind.Laser -> R.string.laser
+        PartKind.Lamp -> R.string.lamp
         PartKind.Mirror -> R.string.mirror
         PartKind.Receiver -> R.string.receiver
         PartKind.Block -> R.string.block
@@ -96,6 +98,7 @@ private val Material.label: Int
         Material.Water -> R.string.water
         Material.Acrylic -> R.string.acrylic
         Material.Glass -> R.string.glass
+        Material.Flint -> R.string.flint
         Material.Diamond -> R.string.diamond
     }
 
@@ -270,6 +273,7 @@ private fun SelectionBar(part: OpticalComponent, model: LabViewModel) = Column(
                 R.string.colour, stringResource(R.string.nanometres, nm), nm, 400f..700f, spectralColour(part.wavelength),
             ) { model.change(part.copy(wavelength = Wavelength.ofNanometres(it))) }
         }
+        is WhiteLamp -> Unit
         is PlaneMirror -> SizeSlider(part.length, 20f..150f) { model.change(part.copy(length = it)) }
         is Receiver -> SizeSlider(part.aperture, 5f..75f) { model.change(part.copy(aperture = it)) }
         is Obstacle -> SizeSlider(part.width, 10f..150f) { model.change(part.copy(width = it, height = it)) }
@@ -342,7 +346,7 @@ private fun TraceData(light: TraceResult?, modifier: Modifier) = Column(
             // A runaway path can have thousands of pieces; the first ones are what matter.
             light.segments.take(100).forEachIndexed { i, s ->
                 add("")
-                add("#$i ${s.sourceId} %.3e W".format(s.power))
+                add("#$i ${s.sourceId} %.0f nm %.3e W".format(s.wavelength.nanometres, s.power))
                 add("  from (%.6f, %.6f)".format(s.start.x, s.start.y))
                 add("  to   (%.6f, %.6f)".format(s.end.x, s.end.y))
                 val hit = s.hit

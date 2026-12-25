@@ -2,6 +2,7 @@ package com.photonlab.app.ui
 
 import androidx.compose.ui.graphics.Color
 import com.photonlab.optics.Wavelength
+import com.photonlab.optics.WhiteLamp
 import kotlin.math.exp
 import kotlin.math.pow
 
@@ -13,7 +14,26 @@ import kotlin.math.pow
  * and the result is scaled to full brightness. It conveys hue, not relative intensity.
  * (Adding white to fit instead would turn deep red pink.)
  */
-fun spectralColour(wavelength: Wavelength): Color {
+fun spectralColour(wavelength: Wavelength): Color = shown(linear(wavelength))
+
+/**
+ * An on-screen colour for wavelengths seen together, each with its power. Added up as light adds up, and
+ * balanced so that equal power at every wavelength of a [WhiteLamp] looks white, as it does to an adapted eye.
+ */
+fun mixedColour(powers: Map<Wavelength, Double>): Color {
+    val single = powers.keys.singleOrNull()
+    if (single != null) return spectralColour(single)
+    val sum = DoubleArray(3)
+    for ((wavelength, power) in powers) linear(wavelength).forEachIndexed { i, v -> sum[i] += v * power }
+    return shown(DoubleArray(3) { sum[it] / WHITE[it] })
+}
+
+private val WHITE = DoubleArray(3).also { sum ->
+    for (w in WhiteLamp.WAVELENGTHS) linear(w).forEachIndexed { i, v -> sum[i] += v }
+}
+
+/** Linear red, green and blue, which may be negative. */
+private fun linear(wavelength: Wavelength): DoubleArray {
     val nm = wavelength.nanometres
     val x = 1.056 * lobe(nm, 599.8, 37.9, 31.0) + 0.362 * lobe(nm, 442.0, 16.0, 26.7) -
         0.065 * lobe(nm, 501.1, 20.4, 26.2)
@@ -24,6 +44,11 @@ fun spectralColour(wavelength: Wavelength): Color {
     val g = -0.9689 * x + 1.8758 * y + 0.0415 * z
     val b = 0.0557 * x - 0.2040 * y + 1.0570 * z
 
+    return doubleArrayOf(r, g, b)
+}
+
+private fun shown(linear: DoubleArray): Color {
+    val (r, g, b) = linear
     val peak = maxOf(r, g, b)
     if (peak <= 0.0) return Color.Black
     fun channel(v: Double) = gamma((v / peak).coerceAtLeast(0.0)).toFloat().coerceIn(0f, 1f)

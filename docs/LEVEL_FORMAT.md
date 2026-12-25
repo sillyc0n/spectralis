@@ -29,7 +29,11 @@ Rules:
 ### Scene version 2
 
 Adds `glassBlock` (`material`, `width`, `height`) and `prism` (`material`, `side`, `apexAngle`). Materials are `water`,
-`acrylic`, `glass` and `diamond`. Version 1 files are still read; new files are written as version 2.
+`acrylic`, `glass` and `diamond`. Version 1 files are still read.
+
+### Scene version 3
+
+Adds `whiteLamp` (`power`) and the material `flint`. Versions 1 and 2 are still read.
 
 ## Lesson, version 1 (implemented)
 
@@ -58,7 +62,7 @@ Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<
 
 - Without a `scene`, a step keeps the bench from the step before.
 - `turnable` and `movable` list what may be touched. `overlay` is `none`, `normal` or `angles`.
-- Objectives: `receives` (receiver, watts), `incidence` (mirror or transparent part, degrees, tolerance) and
+- Objectives: `receives` (receiver, watts), `receivesColour` (receiver, watts, wavelength limits; 95% pure), `incidence` (mirror or transparent part, degrees, tolerance) and
   `totalReflection` (transparent part, largest angle that counts).
 - Each chapter needs a `chapter.<chapter>` text.
 - Text keys follow from the ids: `<lesson>.title`, `.about`, and `<lesson>.<step>.task`, `.done`, `.hint`, `.missed`

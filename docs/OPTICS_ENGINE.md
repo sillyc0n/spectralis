@@ -2,11 +2,12 @@
 
 ## Components
 
-`Vec2`, `Pose`, `Polygon`, `Wavelength`, `Bench`, `Material`, and six immutable components:
+`Vec2`, `Pose`, `Polygon`, `Wavelength`, `Bench`, `Material`, and seven immutable components:
 
 | Component | Active geometry in its local frame |
 |---|---|
 | `LaserSource` | emits from the origin along +x |
+| `WhiteLamp` | emits 31 wavelengths from the origin along +x |
 | `PlaneMirror` | reflecting face x = 0, \|y\| ≤ length / 2, normal +x |
 | `Receiver` | aperture x = 0, \|y\| ≤ aperture / 2, normal +x |
 | `Obstacle` | the whole rectangle |
@@ -51,3 +52,6 @@ mirrors are gap × tan θ apart; reversed light retraces its path; power is cons
 millionth of a radian; the sideways shift of a slab; Fresnel at normal incidence, at Brewster's angle and near
 grazing; the sum of all reflections inside a slab, (1 − R) / (1 + R); the index recovered from a prism's minimum
 deviation; reversed light; and conservation of power on 1 500 random benches.
+
+`DispersionTest` checks indices and Abbe numbers against the glass catalogue, the order and width of a prism's
+spectrum, that a single colour can't be split, and conservation of power for white light.
