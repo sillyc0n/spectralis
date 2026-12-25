@@ -1,0 +1,48 @@
+# Pushing a tag such as v0.7.0 tests, builds, signs and publishes the app.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to a commit, because a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Test and build
+        run: ./gradlew test lintDebug assembleRelease -PappVersion="${GITHUB_REF_NAME#v}"
+
+      # Only this step sees the key, after all build code has run.
+      - name: Sign
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          KS_PASS: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          FINGERPRINT: 0e75b2d1d4f0cca1282de37ae1c3d34a5fdd81cc2402fa0706cf7916614db8c0
+        run: |
+          key="$RUNNER_TEMP/release.jks"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 --decode > "$key"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          "$tools/apksigner" sign --ks "$key" --ks-pass env:KS_PASS --out SPECTRALIS.apk \
+            app/build/outputs/apk/release/app-release-unsigned.apk
+          # A different key would stop every installed copy from updating.
+          "$tools/apksigner" verify --print-certs SPECTRALIS.apk | grep "$FINGERPRINT"
+          sha256sum SPECTRALIS.apk > SPECTRALIS.apk.sha256
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" SPECTRALIS.apk SPECTRALIS.apk.sha256 --verify-tag --generate-notes --title "SPECTRALIS ${GITHUB_REF_NAME#v}"

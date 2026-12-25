@@ -1,10 +1,16 @@
-# Photon Lab
+# SPECTRALIS
 
 *Learn to control light.* An offline Android optics laboratory and puzzle game.
 
-**Status: Milestone 6.** Twelve short lessons lead from "light travels straight" to taking white light apart, review
-questions bring them back days later, and
+**Status: Milestone 7.** Twelve short lessons lead from "light travels straight" to taking white light apart, and review
+questions bring them back days later. Four engineering projects ask for a design that meets a specification, and
 an open laboratory lets you build your own setups. All light is calculated by a tested ray tracer. See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Install
+
+On a phone or tablet with Android 8.0 or later, download
+**[SPECTRALIS.apk](https://github.com/sillyc0n/spectralis/releases/latest/download/SPECTRALIS.apk)**, open it, and allow
+your browser to install unknown apps if Android asks. Later versions install over it and keep your progress.
 
 ## Build
 
@@ -20,6 +26,17 @@ Needs JDK 17 or later and the Android SDK with platform 37.2. Put `sdk.dir=/path
 `connectedDebugAndroidTest` uninstalls the app afterwards, which deletes its saved bench.
 The tests also reset the bench, so don't run them on a phone whose layout you want to keep.
 Android 8.0 (API 26) or later. The app requests no permissions.
+
+## Release
+
+Push a tag. [The workflow](.github/workflows/release.yml) tests, builds, signs and publishes the app.
+
+```sh
+git tag v0.7.0 && git push origin v0.7.0
+```
+
+Each version must be higher than the last. The signing key is in the repository's secrets; keep a backup elsewhere,
+because without that key nobody's installed copy can be updated.
 
 ## Documentation
 
