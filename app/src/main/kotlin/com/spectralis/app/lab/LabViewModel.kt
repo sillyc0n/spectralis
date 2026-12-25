@@ -7,11 +7,14 @@ import com.spectralis.optics.Angles
 import com.spectralis.optics.Bench
 import com.spectralis.optics.GlassBlock
 import com.spectralis.optics.LaserSource
+import com.spectralis.optics.Lens
 import com.spectralis.optics.Obstacle
 import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.PlaneMirror
+import com.spectralis.optics.PointLamp
 import com.spectralis.optics.Pose
 import com.spectralis.optics.Prism
+import com.spectralis.optics.RayBox
 import com.spectralis.optics.Receiver
 import com.spectralis.optics.Vec2
 import com.spectralis.optics.WhiteLamp
@@ -34,7 +37,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class PartKind { Laser, Lamp, Mirror, Receiver, Block, ClearBlock, Prism }
+enum class PartKind { Laser, Lamp, Mirror, Receiver, Block, ClearBlock, Prism, RayBox, PointLamp, Lens, DivergingLens }
 
 val OpticalComponent.kind: PartKind
     get() = when (this) {
@@ -45,6 +48,9 @@ val OpticalComponent.kind: PartKind
         is Obstacle -> PartKind.Block
         is GlassBlock -> PartKind.ClearBlock
         is Prism -> PartKind.Prism
+        is RayBox -> PartKind.RayBox
+        is PointLamp -> PartKind.PointLamp
+        is Lens -> if (radius > 0) PartKind.Lens else PartKind.DivergingLens
     }
 
 /** A part with its default properties, facing right at the bench centre. */
@@ -58,6 +64,10 @@ fun newPart(kind: PartKind, id: String): OpticalComponent {
         PartKind.Block -> Obstacle(id, pose)
         PartKind.ClearBlock -> GlassBlock(id, pose)
         PartKind.Prism -> Prism(id, pose)
+        PartKind.RayBox -> RayBox(id, pose)
+        PartKind.PointLamp -> PointLamp(id, pose)
+        PartKind.Lens -> Lens(id, pose)
+        PartKind.DivergingLens -> Lens(id, pose, radius = -0.150)
     }
 }
 

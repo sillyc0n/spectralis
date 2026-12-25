@@ -12,6 +12,9 @@ import com.spectralis.optics.Receiver
 import com.spectralis.optics.Vec2
 import com.spectralis.optics.Wavelength
 import com.spectralis.optics.WhiteLamp
+import com.spectralis.optics.Lens
+import com.spectralis.optics.PointLamp
+import com.spectralis.optics.RayBox
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -66,6 +69,21 @@ class SceneCodecTest {
             Prism("prism-1", Pose(Vec2.Zero, 1.0), Material.Flint, 0.08, 1.0),
         )
         assertEquals(expected, SceneCodec.decode(text).components)
+    }
+
+    @Test fun `version 4 files stay readable`() {
+        val text = """{"schemaVersion":4,"width":0.6,"height":0.6,"components":[
+            {"type":"rayBox","id":"rays-1","x":0.1,"y":0.0,"rotation":0.0,"vacuumWavelength":5e-7,"power":0.001,"count":5,"width":0.05},
+            {"type":"pointLamp","id":"point-1","x":0.1,"y":0.1,"rotation":0.0,"vacuumWavelength":5e-7,"power":0.001,"count":7,"spread":0.3},
+            {"type":"lens","id":"lens-1","x":0.0,"y":0.0,"rotation":1.0,"material":"glass","radius":-0.1,"height":0.08}]}"""
+        val expected = listOf(
+            RayBox("rays-1", Pose(Vec2(0.1, 0.0)), Wavelength(5e-7), 1e-3, 5, 0.05),
+            PointLamp("point-1", Pose(Vec2(0.1, 0.1)), Wavelength(5e-7), 1e-3, 7, 0.3),
+            Lens("lens-1", Pose(Vec2.Zero, 1.0), Material.Glass, -0.1, 0.08),
+        )
+        val bench = SceneCodec.decode(text)
+        assertEquals(expected, bench.components)
+        assertEquals(bench, SceneCodec.decode(SceneCodec.encode(bench)))
     }
 
     @Test fun `bad scenes are reported, never guessed at`() {

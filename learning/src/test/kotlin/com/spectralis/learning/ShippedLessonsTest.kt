@@ -1,7 +1,9 @@
 package com.spectralis.learning
 
 import com.spectralis.optics.Angles
+import com.spectralis.optics.Bench
 import com.spectralis.optics.HitKind
+import com.spectralis.optics.Lens
 import com.spectralis.optics.Material
 import com.spectralis.optics.Vec2
 import com.spectralis.optics.Wavelength
@@ -32,17 +34,24 @@ class ShippedLessonsTest {
     private fun waveSolutions(s: LessonSession): List<WaveSetup> =
         s.controls.single().choices(s.waves!!).filter { s.adjust(it).switchLightOn().phase == Phase.Solved }
 
+    /** Places on the rail, one mounting hole apart, that solve this step. */
+    private fun slidesTo(s: LessonSession): List<Double> = (-12..12).map { it * Bench.HOLE_PITCH }.filter { x ->
+        val moved = s.move(s.step.slides.single(), Vec2(x, 0.0)).switchLightOn()
+        moved.phase == Phase.Solved && abs(moved.bench[s.step.slides.single()]!!.pose.position.x - x) < 1e-9
+    }
+
     private fun solve(s: LessonSession): LessonSession = when (val step = s.step) {
         is Step.Read -> s
         is Step.Ask -> s.choose(step.correct)
         is Step.Do, is Step.Predict ->
             if (s.waves != null) waveSolutions(s).let { s.adjust(it[it.size / 2]).switchLightOn() }
+            else if (step.slides.isNotEmpty()) slidesTo(s).let { s.move(step.slides.single(), Vec2(it[it.size / 2], 0.0)).switchLightOn() }
             else if (step.turnable.isEmpty()) s.move(step.movable.single(), Vec2(0.0, 0.15))
             else s.turn(step.turnable.single(), Angles.toRadians(solutions(s).let { it[it.size / 2] }.toDouble())).switchLightOn()
     }
 
     @Test fun `every lesson can be finished and nothing is solved at the start`() {
-        assertEquals(16, catalog.lessons.size)
+        assertEquals(20, catalog.lessons.size)
         for (lesson in catalog.lessons) {
             var s = LessonSession.start(lesson)
             while (true) {
@@ -192,6 +201,57 @@ class ShippedLessonsTest {
         assertNotNull(setup(600.0, 2, 1.0, 4.0).lineHalfWidth)
         assertTrue(setup(600.0, 1, 1.0, 4.0).let { one -> (0..500).all { one.brightness(it / 1000.0) > 0.05 } })
         assertTrue(setup(600.0, 1, 1.0, 4.0).brightness(setup(600.0, 2, 1.0, 4.0).lineHalfWidth!!) > 0.5)
+    }
+
+    @Test fun `sliding targets are two to four holes wide and in one place`() {
+        for (lesson in catalog.lessons) {
+            var s: LessonSession? = LessonSession.start(lesson)
+            while (s != null) {
+                if (s.step.slides.isNotEmpty()) {
+                    val found = slidesTo(s)
+                    assertTrue("${lesson.id}.${s.step.id}: $found", found.size in 2..4 && found.last() - found.first() < found.size * Bench.HOLE_PITCH)
+                }
+                s = solve(s).next()
+            }
+        }
+    }
+
+    @Test fun `a part on a rail stays on it and doesn't pass its neighbours`() {
+        val start = LessonSession.start(catalog["gather-light"]!!)
+        fun to(x: Double) = start.move("receiver", Vec2(x, 0.2)).bench["receiver"]!!.pose.position
+        assertEquals(Vec2(0.1, 0.0), to(0.1))
+        assertEquals(-0.075, to(-0.3).x, 1e-9)
+        assertEquals(0.3, to(0.5).x, 1e-9)
+    }
+
+    @Test fun `numbers in the lens lessons are what the engine finds`() {
+        val yellow = Wavelength.ofNanometres(589.0)
+        fun focus(lesson: String, step: String) = (reach(lesson, step).bench["lens"] as Lens).focus(yellow) * 100
+        assertEquals(15.0, focus("gather-light", "name"), 0.6)
+        assertEquals(11.0, focus("focal-length", "rounder"), 0.4)
+        assertEquals(20.0, focus("focal-length", "place"), 0.5)
+        assertEquals(10.0, focus("focal-length", "dense"), 0.7)
+        assertEquals("the shape of the first lens", (reach("gather-light", "meet").bench["lens"] as Lens).radius, (reach("focal-length", "dense").bench["lens"] as Lens).radius, 0.0)
+
+        /** How far from the lens the strong rays of [source] come closest together, in centimetres. */
+        fun image(bench: Bench, source: String): Vec2 {
+            val lens = bench["lens"]!!.pose.position.x
+            val rays = trace(bench).segments.filter { it.sourceId == source && it.hit == null && it.direction.x > 0.5 && it.power > 5e-5 }
+            fun heights(x: Double) = rays.map { it.start.y + (x - it.start.x) * it.direction.y / it.direction.x }
+            val best = (10..500).map { lens + it / 1000.0 }.minBy { x -> heights(x).let { it.max() - it.min() } }
+            return Vec2((best - lens) * 100, heights(best).average())
+        }
+        val near = reach("images", "closer").bench
+        assertEquals(35.0, image(near, "lamp").x, 1.5)
+        val question = catalog.questions.first { it.step.id == "further" }.step.scene!!
+        assertEquals(17.0, image(question, "lamp").x, 1.5)
+        val two = reach("images", "upside").bench
+        assertEquals(20.0, image(two, "top").x, 1.5)
+        assertTrue("upside down", image(two, "top").y < -0.02 && image(two, "bottom").y > 0.02)
+        val flatter = catalog.questions.first { it.step.id == "flatter" }.step.scene!!["lens"] as Lens
+        assertEquals(20.0, flatter.focus(yellow) * 100, 0.5)
+        val higher = catalog.questions.first { it.step.id == "higher" }.step.scene!!
+        assertEquals("the same focus", 0.0, image(higher, "rays").y, 0.002)
     }
 
     @Test fun `each competency is assessed`() {

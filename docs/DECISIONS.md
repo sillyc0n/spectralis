@@ -119,3 +119,15 @@ laboratory lets parts be put anywhere, so it is solved in the engine.
 **38. The bench says why light stays white.** A prism at 0° or of diamond only reflects light inside itself, and white light
 leaves white. That is right, but it looked like a fault. So in projects with white light a new prism comes turned to
 65°, where glass and flint both spread colours, and a line above the bench says what the prism does (`prismEffect`).
+
+**39. A lens is two circles of glass, not an ideal element.** An ideal lens would have been a few lines, but it would bend
+rays by decree. This way the curve, the glass and the colour all matter as they really do, and outer rays miss the focus.
+
+**40. Lens lessons use a rail.** Moving freely, a player would have to find the axis as well as the distance. On a rail only
+the distance is left, which is what the lesson is about, and two buttons can do what a drag does.
+
+**41. The bench doesn't draw the faint reflections of ray boxes and point lamps.** Five rays leave over twenty of them at one
+lens. They are still calculated, and they still count in every reading.
+
+**42. Every slider and angle also has − and + buttons.** A finger can't hit one millimetre or one degree on a small screen. A
+tap is one unit, the same as the last digit shown, and holding repeats it. In a narrow panel they sit above the slider.

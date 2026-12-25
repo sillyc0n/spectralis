@@ -1,6 +1,7 @@
 package com.spectralis.learning
 
 import com.spectralis.optics.Bench
+import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.TraceResult
 import com.spectralis.optics.Vec2
 import com.spectralis.optics.trace
@@ -56,7 +57,7 @@ data class LessonSession(
     private val unlocked: Boolean get() = step !is Step.Predict || phase != Phase.Solved
 
     fun canTurn(id: String) = unlocked && id in step.turnable
-    fun canMove(id: String) = unlocked && id in step.movable
+    fun canMove(id: String) = unlocked && (id in step.movable || id in step.slides)
 
     val canContinue: Boolean get() = phase == Phase.Solved
 
@@ -72,7 +73,16 @@ data class LessonSession(
 
     fun move(id: String, to: Vec2): LessonSession {
         val part = bench[id]?.takeIf { canMove(id) } ?: return this
-        return changed(bench.replacing(part.withPose(part.pose.at(bench.clamp(to)))), null)
+        val place = if (id in step.slides) alongRail(part, to.x) else bench.clamp(to)
+        return changed(bench.replacing(part.withPose(part.pose.at(place))), null)
+    }
+
+    private fun alongRail(part: OpticalComponent, x: Double): Vec2 {
+        val here = part.pose.position
+        val others = bench.components.filter { it !== part }.map { it.pose.position.x }
+        val from = others.filter { it < here.x }.maxOrNull()?.plus(Bench.HOLE_PITCH) ?: (-bench.width / 2)
+        val to = others.filter { it > here.x }.minOrNull()?.minus(Bench.HOLE_PITCH) ?: (bench.width / 2)
+        return Vec2(x.coerceIn(minOf(from, here.x), maxOf(to, here.x)), here.y)
     }
 
     /** What the player may change on the wave bench now. */

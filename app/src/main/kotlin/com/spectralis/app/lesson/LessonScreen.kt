@@ -37,6 +37,7 @@ import com.spectralis.app.lab.BenchView
 import com.spectralis.app.lab.kind
 import com.spectralis.app.lab.label
 import com.spectralis.app.ui.AngleStepper
+import com.spectralis.app.ui.SlideStepper
 import com.spectralis.app.ui.BenchLayout
 import com.spectralis.app.ui.LabColours
 import com.spectralis.app.ui.TopBar
@@ -44,6 +45,7 @@ import com.spectralis.app.wave.WaveControls
 import com.spectralis.app.wave.WaveReadout
 import com.spectralis.app.wave.WaveView
 import com.spectralis.learning.LessonCatalog
+import com.spectralis.optics.Lens
 import com.spectralis.learning.Phase
 import com.spectralis.learning.Step
 
@@ -139,6 +141,15 @@ private fun Guide(
             }
         }
         if (step.controls.isEmpty()) session.waves?.let { WaveReadout(it, session.lightOn, running, onRunning) }
+        val sliding = state.sliding?.let { session.bench[it] }
+        if (sliding != null) {
+            val lens = session.bench.components.filter { it is Lens && it !== sliding }.minByOrNull { it.pose.position.distanceTo(sliding.pose.position) }
+            SlideStepper(
+                stringResource(R.string.slide_part, stringResource(sliding.kind.label)),
+                lens?.pose?.position?.distanceTo(sliding.pose.position)?.let { stringResource(R.string.from_lens, it * 100) }.orEmpty(),
+                model::slideBy,
+            )
+        }
         val turning = state.turning
         if (turning != null && step !is Step.Ask) {
             session.bench[turning]?.let {

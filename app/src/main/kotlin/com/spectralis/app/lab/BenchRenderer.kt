@@ -28,10 +28,12 @@ import com.spectralis.learning.Overlay
 import com.spectralis.optics.Angles
 import com.spectralis.optics.Bench
 import com.spectralis.optics.HitKind
+import com.spectralis.optics.Lens
 import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.Receiver
 import com.spectralis.optics.TraceResult
 import com.spectralis.optics.Vec2
+import com.spectralis.optics.Wavelength
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -85,11 +87,29 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         frame.light?.let { light ->
             frame.beams?.let {
                 light { drawSpots(it, p, frame.lightLevel) }
-                if (frame.overlay != Overlay.None) drawNormals(it, p, withAngles = frame.overlay == Overlay.Angles)
+                if (frame.overlay == Overlay.Normal || frame.overlay == Overlay.Angles) drawNormals(it, p, withAngles = frame.overlay == Overlay.Angles)
             }
             drawReadings(light, frame)
         }
+        for (lens in parts) if (lens is Lens && (frame.overlay == Overlay.Focus || lens === frame.selected)) drawFocus(lens, p)
         frame.selected?.let { drawRing(it, p, frame.ringLevel) }
+    }
+
+    /** The axis of a lens, and on both sides the point where parallel light meets. */
+    private fun DrawScope.drawFocus(lens: Lens, p: Projection) {
+        val distance = abs(lens.focus(Wavelength.ofNanometres(589.0)))
+        fun at(x: Double) = p.toScreen(lens.pose.toBench(Vec2(x, 0.0)))
+        val dashes = 24
+        for (i in -dashes until dashes) {
+            val step = distance * 1.15 / dashes
+            drawLine(LabColours.Quiet, at(i * step), at((i + 0.5) * step), 1.dp.toPx(), alpha = 0.6f)
+        }
+        val labels = mutableListOf<Rect>()
+        for (x in listOf(-distance, distance)) {
+            drawCircle(LabColours.Ground, 6.dp.toPx(), at(x))
+            drawCircle(LabColours.Text, 4.dp.toPx(), at(x), style = Stroke(1.5.dp.toPx()))
+            drawLabel("F", at(x) + Offset(0f, 20.dp.toPx()), labels)
+        }
     }
 
     private fun DrawScope.drawSurface(frame: BenchFrame) {
@@ -160,6 +180,8 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
             val from = p.toScreen(b.start)
             val to = p.toScreen(b.end)
             if (b.inSpectrum) spectrum(b.colour, from, to, b.strength * b.strength * b.strength * level)
+            // Thin, or the bloom of many rays would hide where they meet.
+            else if (b.isOneOfMany) spectrum(b.colour, from, to, 1.4f * b.strength * level)
             else beam(b.colour, from, to, b.strength * level)
         }
     }
@@ -172,7 +194,7 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
             val hue = b.colour
             val at = p.toScreen(hit.point)
             // Neighbours in a spectrum land close together, and their spots add up.
-            val seen = level * if (b.inSpectrum) 0.1f * b.fraction.toFloat() else b.strength
+            val seen = level * if (b.inSpectrum) 0.1f * b.fraction.toFloat() else if (b.isOneOfMany) 0.25f * b.strength else b.strength
             when (hit.kind) {
                 HitKind.Reflected -> spot(hue, at, 14f, 0.55f * seen)
                 // A polished surface scatters very little.

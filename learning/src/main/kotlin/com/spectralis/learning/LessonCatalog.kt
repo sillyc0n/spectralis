@@ -140,7 +140,7 @@ private fun LessonCatalog.validate() {
             val scene = bench ?: if (onWaves != null) Bench(components = emptyList()) else throw InvalidLessonException("$where has no scene")
             check(step.controls.isEmpty() || onWaves != null) { "$where has controls for waves but no waves" }
             fun part(id: String): OpticalComponent = scene[id] ?: throw InvalidLessonException("$where names a missing part, $id")
-            (step.turnable + step.movable).forEach { part(it) }
+            (step.turnable + step.movable + step.slides).forEach { part(it) }
             task(lesson, step)
             if (step !is Step.Read) { done(lesson, step); hint(lesson, step) }
             val objective = when (step) {
@@ -154,7 +154,7 @@ private fun LessonCatalog.validate() {
                 is Step.Read -> null
             } ?: continue
             more(lesson, step)
-            check(step.turnable.isNotEmpty() || step.movable.isNotEmpty() || step.controls.isNotEmpty()) { "$where gives nothing to change" }
+            check(step.turnable.isNotEmpty() || step.movable.isNotEmpty() || step.slides.isNotEmpty() || step.controls.isNotEmpty()) { "$where gives nothing to change" }
             val aboutWaves = objective is Objective.LineSpacing || objective is Objective.SharpLines || objective is Objective.BandWidth
             check(aboutWaves == (onWaves != null)) { "$where has an objective for the other bench" }
             when (objective) {
@@ -239,8 +239,9 @@ private data class ReadDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
     val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
+    val slides: List<String> = emptyList(),
 ) : StepDto {
-    override fun toStep() = Step.Read(id, scene.toBench(), overlay, turnable, movable, waves?.toSetup(), controls)
+    override fun toStep() = Step.Read(id, scene.toBench(), overlay, turnable, movable, waves?.toSetup(), controls, slides)
 }
 
 @Serializable
@@ -249,9 +250,10 @@ private data class DoDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
     val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
+    val slides: List<String> = emptyList(),
     val objective: Objective,
 ) : StepDto {
-    override fun toStep() = Step.Do(id, scene.toBench(), overlay, turnable, movable, objective, waves?.toSetup(), controls)
+    override fun toStep() = Step.Do(id, scene.toBench(), overlay, turnable, movable, objective, waves?.toSetup(), controls, slides)
 }
 
 @Serializable
@@ -260,9 +262,10 @@ private data class AskDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
     val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
+    val slides: List<String> = emptyList(),
     val competency: Competency, val options: Int, val correct: Int, val dark: Boolean = false,
 ) : StepDto {
-    override fun toStep() = Step.Ask(id, scene.toBench(), overlay, turnable, movable, competency, options, correct, dark, waves?.toSetup(), controls)
+    override fun toStep() = Step.Ask(id, scene.toBench(), overlay, turnable, movable, competency, options, correct, dark, waves?.toSetup(), controls, slides)
 }
 
 @Serializable
@@ -271,7 +274,8 @@ private data class PredictDto(
     val id: String, val scene: JsonElement? = null, val overlay: Overlay = Overlay.None,
     val turnable: List<String> = emptyList(), val movable: List<String> = emptyList(),
     val waves: WavesDto? = null, val controls: List<WaveControl> = emptyList(),
+    val slides: List<String> = emptyList(),
     val competency: Competency, val objective: Objective,
 ) : StepDto {
-    override fun toStep() = Step.Predict(id, scene.toBench(), overlay, turnable, movable, competency, objective, waves?.toSetup(), controls)
+    override fun toStep() = Step.Predict(id, scene.toBench(), overlay, turnable, movable, competency, objective, waves?.toSetup(), controls, slides)
 }

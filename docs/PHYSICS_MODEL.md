@@ -21,6 +21,8 @@ Changing anything here is a breaking change: record it in [DECISIONS.md](DECISIO
 - Fresnel reflectance for unpolarised light, R = (Rₛ + Rₚ) / 2 and T = 1 − R. Every boundary splits a ray in two.
 - Phase velocity v = c / n and wavelength in a medium λ = λ₀ / n.
 - Dispersion: the Sellmeier equation, n² = 1 + Σ Bᵢλ₀² / (λ₀² − Cᵢ), for every material below.
+- Lenses: nothing but Snell's law at two circular faces. The focal length shown is measured from the middle of the lens and
+  comes from the lensmaker's equation for thick lenses; no ray uses it.
 - Only a mirror's front reflects. Its back and edges, and every housing, absorb.
 
 ## To be implemented
@@ -34,6 +36,12 @@ Changing anything here is a breaking change: record it in [DECISIONS.md](DECISIO
 The app must label these wherever they matter to a lesson.
 
 - A laser is one perfectly collimated, monochromatic ray: no width and no divergence.
+- A ray box and a point lamp stand for a wide beam and a glowing point. They follow a few rays, which share the power
+  equally. Outside the drawn fan, a real lamp shines too.
+- Because the faces are circles, rays far from the axis cross before the focus, as in real lenses (spherical
+  aberration). The lessons say so.
+- Of light from these two, rays below 6% of one ray's power are calculated and counted but not drawn: the reflections
+  at each face of a lens would bury the picture.
 - A default mirror reflects all light at every wavelength and angle.
 - An obstacle absorbs everything.
 - Transparent parts absorb nothing.

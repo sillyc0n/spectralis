@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import com.spectralis.optics.Angles
 import com.spectralis.optics.Bench
+import com.spectralis.optics.LightSource
 import com.spectralis.optics.TraceResult
 import com.spectralis.optics.Vec2
 import kotlin.math.abs
@@ -62,7 +63,7 @@ fun BenchView(
     var moving by remember { mutableStateOf(false) }
     val lightLevel = fadeIn(light != null, 350)
     val ringLevel = fadeIn(state.selectedId, 160)
-    val beams = remember(light) { light?.let(::Beams) }
+    val beams = remember(light) { light?.let { Beams(it, bench.components.filterIsInstance<LightSource>().filter { lamp -> lamp.rays.size > 1 }.associate { lamp -> lamp.id to lamp.rays.size }) } }
     val renderer = remember(text) { CanvasBenchRenderer(text) }
     Canvas(modifier.clipToBounds().pointerInput(actions) { benchGestures({ latest }, actions) { moving = it } }) {
         val frame = BenchFrame(

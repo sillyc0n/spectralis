@@ -8,20 +8,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilterChip
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.spectralis.app.R
+import com.spectralis.app.ui.FineSlider
 import com.spectralis.app.ui.LabColours
 import com.spectralis.app.ui.Readout
 import com.spectralis.app.ui.spectralColour
@@ -75,15 +70,7 @@ private fun Notches(control: WaveControl, setup: WaveSetup, onChange: (WaveSetup
         WaveControl.Spacing -> stringResource(R.string.micrometres, setup.spacing * 1e6)
     }
     val colour = if (control == WaveControl.Colour) spectralColour(setup.wavelength) else LabColours.Text
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(name, Modifier.width(92.dp), color = LabColours.Quiet)
-        Slider(
-            at.toFloat(),
-            { place -> choices[place.roundToInt().coerceIn(choices.indices)].let { if (it != setup) onChange(it) } },
-            Modifier.weight(1f).semantics { contentDescription = name; stateDescription = shown },
-            valueRange = 0f..choices.lastIndex.toFloat(),
-            colors = SliderDefaults.colors(thumbColor = colour, activeTrackColor = colour),
-        )
-        Text(shown, Modifier.width(76.dp), style = Readout, textAlign = TextAlign.End)
+    FineSlider(name, shown, at.toFloat(), 0f..choices.lastIndex.toFloat(), colour) { place ->
+        choices[place.roundToInt().coerceIn(choices.indices)].let { if (it != setup) onChange(it) }
     }
 }

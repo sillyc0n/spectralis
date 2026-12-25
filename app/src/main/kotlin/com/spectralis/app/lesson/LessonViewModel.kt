@@ -20,6 +20,8 @@ import kotlinx.coroutines.launch
 
 data class LessonState(val session: LessonSession, val viewport: Viewport = Viewport()) {
     /** The part being turned; it carries the ring. */
+    /** The part on a rail, if there is one to slide. */
+    val sliding: String? get() = session.step.slides.firstOrNull(session::canMove)
     val turning: String? get() = session.step.turnable.firstOrNull(session::canTurn)
 
     fun asBenchState() = LabState(session.bench, turning, viewport, session.lightOn, session.step.overlay)
@@ -55,6 +57,12 @@ class LessonViewModel(
     fun turnBy(degrees: Double) {
         val id = _state.value.turning ?: return
         act { s -> s.bench[id]?.let { s.turn(id, turnedByTenths(it.pose.rotation, degrees)) } ?: s }
+    }
+
+    /** By one mounting hole to the left or right. */
+    fun slideBy(holes: Int) {
+        val id = _state.value.sliding ?: return
+        act { s -> s.bench[id]?.let { s.move(id, Bench.nearestHole(it.pose.position + Vec2(holes * Bench.HOLE_PITCH, 0.0))) } ?: s }
     }
 
     fun adjust(to: WaveSetup) = act { it.adjust(to) }

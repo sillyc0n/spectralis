@@ -100,22 +100,25 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
 
     fun run(): TraceResult {
         val sources = bench.components.filterIsInstance<LightSource>()
-        for (source in sources) source.emission.forEach { follow(source, it) }
+        for (source in sources) {
+            val rays = source.rays
+            for (light in source.emission) for (ray in rays) follow(source, light.copy(power = light.power / rays.size), ray)
+        }
         return TraceResult(segments, received, sources.sumOf { s -> s.emission.sumOf { it.power } }, absorbed, escaped, cutOff)
     }
 
-    private fun follow(source: LightSource, light: Emission) {
+    private fun follow(source: LightSource, light: Emission, ray: SourceRay) {
         if (light.power == 0.0) return
-        val origin = source.pose.position
+        val origin = source.pose.toBench(ray.start)
 
         // A source pushed inside an opaque part can't shine out of it.
-        if (bench.components.any { it !== source && it !is TransparentComponent && it.pose.toLocal(origin) in it.housing }) {
+        if (bench.components.any { it !== source && it !is TransparentComponent && it.covers(it.pose.toLocal(origin)) }) {
             absorbed += light.power
             return
         }
         // First in, first out: the order of segments follows the light outwards from the source.
         val waiting = ArrayDeque<Ray>()
-        waiting += Ray(origin, source.pose.forward, light.power, 0, surfaces.filter { it.owner === source })
+        waiting += Ray(origin, Vec2.fromAngle(source.pose.rotation + ray.angle), light.power, 0, surfaces.filter { it.owner === source })
         while (waiting.isNotEmpty()) {
             val ray = waiting.removeFirst()
             if (ray.bounces > limits.maxBounces || segments.size >= limits.maxSegments ||
@@ -146,8 +149,9 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
 
         val surface = struck.surface
         val point = ray.start + direction * struck.distance
-        val arrivesOutside = direction dot surface.normal < 0
-        val normal = if (arrivesOutside) surface.normal else -surface.normal
+        val outward = surface.normalAt(point)
+        val arrivesOutside = direction dot outward < 0
+        val normal = if (arrivesOutside) outward else -outward
         val incidence = angleBetween(-direction, normal)
         fun record(kind: HitKind, reflected: Vec2? = null, refracted: Vec2? = null) {
             val hit = Hit(
@@ -204,13 +208,14 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
 
     /** Where transparent parts overlap, the one added last counts. */
     private fun indexAt(p: Vec2, wavelength: Wavelength): Double =
-        transparent.lastOrNull { it.pose.toLocal(p) in it.housing }?.material?.refractiveIndex(wavelength) ?: AIR_INDEX
+        transparent.lastOrNull { it.covers(it.pose.toLocal(p)) }?.material?.refractiveIndex(wavelength) ?: AIR_INDEX
 
     private class Struck(val surface: Surface, val distance: Double, val tied: List<Surface>, val atCorner: Boolean)
 
     /**
-     * The first surface ahead. Surfaces are flat, so a ray can't meet the one it is leaving again before
-     * it has met another. Skipping that one by identity makes self-hits impossible without a tolerance.
+     * The first surface ahead. A ray can't meet a flat surface it is leaving again before it has met another.
+     * Skipping that one by identity makes self-hits impossible without a tolerance. It can cross to the far side
+     * of a curved one, though, so there only the place it starts from is skipped.
      *
      * Where surfaces coincide, as at a corner or between touching parts, they act as one: a surface that
      * ends the ray beats a mirror, and a mirror beats a boundary.
@@ -220,8 +225,11 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
      */
     private fun nearest(ray: Ray): Struck? {
         val ahead = surfaces.mapNotNull { surface ->
-            if (surface in ray.ignoring) return@mapNotNull null
-            distanceTo(surface, ray.start, ray.direction)?.let { surface to it }
+            val leaving = surface in ray.ignoring
+            val arc = surface.arc
+            if (leaving && arc == null) return@mapNotNull null
+            val distance = if (arc == null) distanceTo(surface, ray.start, ray.direction) else distanceTo(surface, arc, ray.start, ray.direction, leaving)
+            distance?.let { surface to it }
         }
         val closest = ahead.minOfOrNull { it.second } ?: return null
         val tied = ahead.filter { it.second <= closest + COINCIDENT }
@@ -256,7 +264,30 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
         }
     }
 
+    private fun distanceTo(surface: Surface, arc: Arc, start: Vec2, direction: Vec2, leaving: Boolean): Double? {
+        val towards = arc.centre - start
+        val along = towards dot direction
+        val aside = towards cross direction
+        val halfChordSquared = arc.radius * arc.radius - aside * aside
+        if (halfChordSquared <= 0.0) return null
+        val halfChord = sqrt(halfChordSquared)
+        // The arc lies on one side of the chord from a to b: outside it if it bulges, inside if it is hollow.
+        val side = if (arc.bulges) surface.normal else -surface.normal
+        return listOf(along - halfChord, along + halfChord).firstNotNullOfOrNull { distance ->
+            val point = start + direction * distance
+            when {
+                (point - surface.a) dot side < -COINCIDENT -> null
+                distance > (if (leaving) LEAVING else COINCIDENT) -> distance
+                !leaving && distance > -COINCIDENT && direction dot surface.normalAt(point) < 0 -> maxOf(distance, 0.0)
+                else -> null
+            }
+        }
+    }
+
     private companion object {
+        /** Metres. Light leaving a curved surface can't meet it again closer than this. */
+        const val LEAVING = 1e-6
+
         /** Metres. Far below a wavelength, far above rounding error on a bench-sized scene. */
         const val COINCIDENT = 1e-11
 

@@ -28,6 +28,9 @@ enum class Overlay {
     @SerialName("none") None,
     @SerialName("normal") Normal,
     @SerialName("angles") Angles,
+
+    /** Where parallel light meets, on both sides of each lens. */
+    @SerialName("focus") Focus,
 }
 
 /** A condition on what the simulation found. It reads results and never works out any optics itself. */
@@ -127,6 +130,9 @@ sealed interface Step {
     val turnable: List<String>
     val movable: List<String>
 
+    /** Parts on a rail: they move left and right only, and not past their neighbours. */
+    val slides: List<String>
+
     /** What may be changed on the wave bench. */
     val controls: List<WaveControl>
 
@@ -134,6 +140,7 @@ sealed interface Step {
         override val id: String, override val scene: Bench?, override val overlay: Overlay,
         override val turnable: List<String>, override val movable: List<String>,
         override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
+        override val slides: List<String> = emptyList(),
     ) : Step
 
     /** Reach [objective] with the light on. */
@@ -142,6 +149,7 @@ sealed interface Step {
         override val turnable: List<String>, override val movable: List<String>,
         val objective: Objective,
         override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
+        override val slides: List<String> = emptyList(),
     ) : Step
 
     data class Ask(
@@ -151,6 +159,7 @@ sealed interface Step {
         /** The light stays off until the right answer, so the bench confirms it instead of giving it away. */
         val dark: Boolean,
         override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
+        override val slides: List<String> = emptyList(),
     ) : Step
 
     /**
@@ -162,6 +171,7 @@ sealed interface Step {
         override val turnable: List<String>, override val movable: List<String>,
         val competency: Competency, val objective: Objective,
         override val waves: WaveSetup? = null, override val controls: List<WaveControl> = emptyList(),
+        override val slides: List<String> = emptyList(),
     ) : Step
 }
 

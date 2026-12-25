@@ -2,7 +2,7 @@
 
 *Learn to control light.* An offline Android optics laboratory and puzzle game.
 
-**Status: Milestone 8.** Sixteen short lessons lead from "light travels straight" to interference and diffraction, and
+**Status: Milestone 9.** Twenty short lessons lead from "light travels straight" to lenses, interference and diffraction, and
 review questions bring them back days later. Eleven engineering projects ask for a design that meets a specification, and
 an open laboratory lets you build your own setups. All light is calculated: by a tested ray tracer on the optical
 bench, and by adding up waves on the wave bench. See [docs/ROADMAP.md](docs/ROADMAP.md).

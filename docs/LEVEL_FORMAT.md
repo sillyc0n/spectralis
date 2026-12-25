@@ -35,6 +35,11 @@ Adds `glassBlock` (`material`, `width`, `height`) and `prism` (`material`, `side
 
 Adds `whiteLamp` (`power`) and the material `flint`. Versions 1 and 2 are still read.
 
+### Scene version 4
+
+Adds `lens` (`material`, `radius` of both faces, negative if hollow, and `height`), `rayBox` (`vacuumWavelength`,
+`power`, `count`, `width`) and `pointLamp` (`vacuumWavelength`, `power`, `count`, `spread`). Versions 1 to 3 are still read.
+
 ## Lesson, version 1 (implemented)
 
 Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<id>.json` holds a lesson, and
@@ -61,7 +66,8 @@ Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<
 | `predict` | changes the bench in the dark, then switches on the light, which stays on | the objective holds, now or after steering |
 
 - Without a `scene`, a step keeps the bench from the step before.
-- `turnable` and `movable` list what may be touched. `overlay` is `none`, `normal` or `angles`.
+- `turnable` and `movable` list what may be touched. `slides` lists parts on a rail: they move left and
+  right only, stop next to their neighbours, and also get buttons. `overlay` is `none`, `normal`, `angles` or `focus`.
 - Objectives: `receives` (receiver, watts), `receivesColour` (receiver, watts, wavelength limits; 95% pure), `incidence` (mirror or transparent part, degrees, tolerance) and
   `totalReflection` (transparent part, largest angle that counts).
 - `dark` on an `ask` step keeps the light off until the right answer.

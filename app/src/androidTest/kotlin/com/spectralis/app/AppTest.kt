@@ -1,5 +1,8 @@
 package com.spectralis.app
 
+import kotlin.math.abs
+import com.spectralis.optics.Angles
+import com.spectralis.optics.Lens
 import androidx.annotation.StringRes
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsDisplayed
@@ -75,6 +78,31 @@ class AppTest {
             .assertExists()
         rule.onNodeWithText(text(R.string.remove)).performClick()
         rule.onNodeWithText(text(R.string.removed, text(R.string.block))).assertIsDisplayed()
+    }
+
+    @Test fun buttonsAdjustAPartByOneAndRepeatWhileHeld() {
+        val app = rule.activity.application as SpectralisApplication
+        fun saved() = (runBlocking { app.storage.experiments.load("laboratory") } as? LoadedExperiment.Found)
+            ?.bench?.components?.filterIsInstance<Lens>()?.singleOrNull()
+        fun button(label: String) = rule.onNodeWithContentDescription(label).performScrollTo()
+        runBlocking { app.storage.experiments.save("laboratory", LabViewModel.startingBench()) }
+        open(R.string.laboratory)
+        rule.waitUntil(5_000) { runCatching { rule.onNodeWithContentDescription("Optical bench", substring = true).assertExists() }.isSuccess }
+        rule.onNodeWithContentDescription(text(R.string.add_part)).performClick()
+        rule.onNodeWithText(text(R.string.lens)).performClick()
+
+        button(text(R.string.more_of, text(R.string.size))).performClick()
+        button(text(R.string.less, text(R.string.curve))).performClick()
+        button(text(R.string.turn_by, "+1°")).performClick()
+        rule.waitUntil(5_000) {
+            saved()?.let { abs(it.height - 0.081) < 1e-9 && abs(it.radius - 0.149) < 1e-9 && abs(Angles.toDegrees(it.pose.rotation) - 1) < 1e-9 } == true
+        }
+        val more = button(text(R.string.more_of, text(R.string.curve)))
+        more.performTouchInput { down(center) }
+        rule.mainClock.advanceTimeBy(1_500)
+        more.performTouchInput { up() }
+        rule.waitUntil(5_000) { (saved()?.radius ?: 0.0) >= 0.155 }
+        runBlocking { app.storage.experiments.save("laboratory", LabViewModel.startingBench()) }
     }
 
     @Test fun aDesignThatMeetsItsSpecificationIsRecorded() {

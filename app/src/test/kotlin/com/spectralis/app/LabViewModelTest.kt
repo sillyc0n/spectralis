@@ -4,6 +4,7 @@ import com.spectralis.app.lab.BenchRules
 import com.spectralis.app.lab.LabEvent
 import com.spectralis.app.lab.LabViewModel
 import com.spectralis.app.lab.PartKind
+import com.spectralis.app.lab.kind
 import com.spectralis.learning.LessonCatalog
 import com.spectralis.learning.RayProject
 import com.spectralis.optics.Angles
@@ -90,6 +91,14 @@ class LabViewModelTest {
         for (a in bench.components) for (b in bench.components) if (a.id != b.id) {
             val corners = a.housing.vertices.map { b.pose.toLocal(a.pose.toBench(it)) }
             assertTrue("${a.id} overlaps ${b.id}", corners.none { it in b.housing })
+        }
+    }
+
+    @Test fun `every kind of part can be added`() = runTest(dispatcher) {
+        val model = model()
+        for (kind in PartKind.entries) {
+            model.add(kind)
+            assertEquals(kind, model.state.value.selected?.kind)
         }
     }
 

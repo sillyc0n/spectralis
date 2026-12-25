@@ -1,6 +1,6 @@
 # Educational design
 
-Three chapters are implemented: twelve lessons, written for about age 12 and up.
+Five chapters are implemented: twenty lessons, written for about age 12 and up.
 
 ## Each phenomenon has three stages
 
@@ -51,6 +51,18 @@ Numbers quoted in the text are checked against the engine by a test.
 | Inside white light | order of the spectrum; why colours separate | none |
 | Can it split again? | colours come from the light, not from the prism | none |
 | Pick a colour | choosing a wavelength; comparing two glasses | none |
+
+## The lens chapter
+
+| Lesson | Teaches | Help on the bench |
+|---|---|---|
+| Bring light together | a lens bends each ray by the tilt of its faces; the focus | none, then the focus |
+| Strong and weak lenses | focal length from curve and material | focus, or none in the dark |
+| A picture made of light | image of a point; nearer object, further image; upside down | none |
+| Spread it out | diverging lenses; glasses for a short-sighted eye | none, then the focus |
+
+Parts slide along the axis one mounting hole at a time, by finger or with buttons, and the distance from the lens is shown. Every
+target is at least three holes wide.
 
 ## The wave chapter
 

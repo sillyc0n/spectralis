@@ -23,16 +23,21 @@ class Beam(
     val isMixed: Boolean,
     /** One of many neighbouring beams that together make a spectrum. */
     val inSpectrum: Boolean,
+    /** One of several rays from the same lamp. */
+    val isOneOfMany: Boolean,
 ) {
     /** How brightly to draw it. Square root, so that beams a hundred times weaker can still be seen. */
     val strength: Float get() = sqrt(fraction).toFloat()
 
-    /** Not worth drawing. A single colour of a spectrum is drawn more faintly, so it drops out sooner. */
-    val isTooFaint: Boolean get() = fraction < if (inSpectrum) 1.0 / 200 else 1.0 / 2500
+    /**
+     * Not worth drawing. A single colour of a spectrum is drawn more faintly, so it drops out sooner. Of many rays, the
+     * few per cent that each face of a lens reflects would bury the ones that matter.
+     */
+    val isTooFaint: Boolean get() = fraction < if (isOneOfMany) 0.06 else if (inSpectrum) 1.0 / 200 else 1.0 / 2500
 }
 
-/** What a trace looks like. Worked out once per trace, since a fade or a zoom redraws it many times. */
-class Beams(light: TraceResult) {
+/** What a trace looks like. [fans] says how many rays each source of several has. Worked out once per trace, since a fade or a zoom redraws it many times. */
+class Beams(light: TraceResult, fans: Map<String, Int> = emptyMap()) {
     val all: List<Beam>
 
     /** The mixed colour of the light entering each receiver, and how strong it is. */
@@ -40,7 +45,7 @@ class Beams(light: TraceResult) {
 
     init {
         val emitted = HashMap<Pair<String, Wavelength>, Double>()
-        // The first segment of each wavelength from a source carries all its power.
+        // The first segment of each wavelength from a source carries all its power, or all that one ray has.
         for (s in light.segments) emitted.putIfAbsent(s.sourceId to s.wavelength, s.power)
         val wavelengths = emitted.keys.groupingBy { it.first }.eachCount()
 
@@ -52,10 +57,12 @@ class Beams(light: TraceResult) {
                 mix.values.sum() / mix.keys.sumOf { emitted.getValue(s.sourceId to it) },
                 isMixed = mix.size > 1,
                 inSpectrum = mix.size < wavelengths.getValue(s.sourceId),
+                isOneOfMany = s.sourceId in fans,
             )
         }
 
-        val brightest = emitted.entries.groupBy({ it.key.first }, { it.value }).values.maxOfOrNull { it.sum() } ?: 1.0
+        val brightest = emitted.entries.groupBy({ it.key.first }, { it.value })
+            .maxOfOrNull { (source, powers) -> powers.sum() * (fans[source] ?: 1) } ?: 1.0
         arriving = light.segments.filter { it.hit?.kind == HitKind.Detected }.groupBy { it.hit!!.componentId }.mapValues { (_, s) ->
             val mix = s.groupBy { it.wavelength }.mapValues { (_, same) -> same.sumOf { it.power } }
             mixedColour(mix) to sqrt(mix.values.sum() / brightest).toFloat().coerceAtMost(1f)

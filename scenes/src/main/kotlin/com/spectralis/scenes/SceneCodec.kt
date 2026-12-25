@@ -3,12 +3,15 @@ package com.spectralis.scenes
 import com.spectralis.optics.Bench
 import com.spectralis.optics.GlassBlock
 import com.spectralis.optics.LaserSource
+import com.spectralis.optics.Lens
 import com.spectralis.optics.Material
 import com.spectralis.optics.Obstacle
 import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.PlaneMirror
+import com.spectralis.optics.PointLamp
 import com.spectralis.optics.Pose
 import com.spectralis.optics.Prism
+import com.spectralis.optics.RayBox
 import com.spectralis.optics.Receiver
 import com.spectralis.optics.Vec2
 import com.spectralis.optics.Wavelength
@@ -30,8 +33,9 @@ class UnreadableSceneException(message: String, cause: Throwable? = null) : Exce
  * All quantities are SI; angles are radians.
  */
 object SceneCodec {
-    /** 2 added glass blocks and prisms; 3 added white lamps and flint glass. Older files are valid newer ones. */
-    const val VERSION = 3
+    /** 2 added glass blocks and prisms; 3 added white lamps and flint glass; 4 added
+     *  lenses, ray boxes and point lamps. Older files are valid newer ones. */
+    const val VERSION = 4
 
     private val json = Json {
         encodeDefaults = true
@@ -157,6 +161,45 @@ private data class PrismDto(
 ) : ComponentDto
 
 @Serializable
+@SerialName("rayBox")
+private data class RayBoxDto(
+    override val id: String,
+    override val x: Double,
+    override val y: Double,
+    override val rotation: Double,
+    val vacuumWavelength: Double,
+    val power: Double,
+    val count: Int,
+    val width: Double,
+) : ComponentDto
+
+@Serializable
+@SerialName("pointLamp")
+private data class PointLampDto(
+    override val id: String,
+    override val x: Double,
+    override val y: Double,
+    override val rotation: Double,
+    val vacuumWavelength: Double,
+    val power: Double,
+    val count: Int,
+    val spread: Double,
+) : ComponentDto
+
+@Serializable
+@SerialName("lens")
+private data class LensDto(
+    override val id: String,
+    override val x: Double,
+    override val y: Double,
+    override val rotation: Double,
+    val material: MaterialDto,
+    /** Of both faces; negative for a hollow lens. */
+    val radius: Double,
+    val height: Double,
+) : ComponentDto
+
+@Serializable
 private enum class MaterialDto(val material: Material) {
     @SerialName("water") Water(Material.Water),
     @SerialName("acrylic") Acrylic(Material.Acrylic),
@@ -178,6 +221,9 @@ private fun OpticalComponent.toDto(): ComponentDto {
         is Obstacle -> ObstacleDto(id, x, y, r, width, height)
         is GlassBlock -> GlassBlockDto(id, x, y, r, material.toDto(), width, height)
         is Prism -> PrismDto(id, x, y, r, material.toDto(), side, apexAngle)
+        is RayBox -> RayBoxDto(id, x, y, r, wavelength.metres, power, count, width)
+        is PointLamp -> PointLampDto(id, x, y, r, wavelength.metres, power, count, spread)
+        is Lens -> LensDto(id, x, y, r, material.toDto(), radius, height)
     }
 }
 
@@ -191,5 +237,8 @@ private fun ComponentDto.toComponent(): OpticalComponent {
         is ObstacleDto -> Obstacle(id, pose, width, height)
         is GlassBlockDto -> GlassBlock(id, pose, material.material, width, height)
         is PrismDto -> Prism(id, pose, material.material, side, apexAngle)
+        is RayBoxDto -> RayBox(id, pose, Wavelength(vacuumWavelength), power, count, width)
+        is PointLampDto -> PointLamp(id, pose, Wavelength(vacuumWavelength), power, count, spread)
+        is LensDto -> Lens(id, pose, material.material, radius, height)
     }
 }

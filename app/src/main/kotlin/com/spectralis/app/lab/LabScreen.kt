@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -24,8 +25,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -60,27 +59,32 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.spectralis.app.BuildConfig
 import com.spectralis.app.R
+import com.spectralis.app.ui.FineSlider
 import com.spectralis.app.ui.LabColours
 import com.spectralis.app.ui.Readout
 import com.spectralis.app.ui.TopBar
+import com.spectralis.app.ui.TurnButton
 import com.spectralis.app.ui.degrees
 import com.spectralis.app.ui.spectralColour
 import com.spectralis.learning.Overlay
 import com.spectralis.optics.Bench
 import com.spectralis.optics.GlassBlock
 import com.spectralis.optics.LaserSource
+import com.spectralis.optics.Lens
 import com.spectralis.optics.Material
 import com.spectralis.optics.Obstacle
 import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.PlaneMirror
+import com.spectralis.optics.PointLamp
 import com.spectralis.optics.Prism
+import com.spectralis.optics.RayBox
 import com.spectralis.optics.Receiver
 import com.spectralis.optics.TraceResult
 import com.spectralis.optics.TransparentComponent
 import com.spectralis.optics.Wavelength
 import com.spectralis.optics.WhiteLamp
 import com.spectralis.optics.trace
-import kotlin.math.round
+import kotlin.math.abs
 
 val PartKind.label: Int
     @StringRes get() = when (this) {
@@ -91,6 +95,10 @@ val PartKind.label: Int
         PartKind.Block -> R.string.block
         PartKind.ClearBlock -> R.string.clear_block
         PartKind.Prism -> R.string.prism
+        PartKind.RayBox -> R.string.ray_box
+        PartKind.PointLamp -> R.string.point_lamp
+        PartKind.Lens -> R.string.lens
+        PartKind.DivergingLens -> R.string.diverging_lens
     }
 
 private val Material.label: Int
@@ -165,7 +173,7 @@ fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: Task
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         AddButton(model, bench)
-                        selection()
+                        Box(Modifier.weight(1f, fill = false)) { selection() }
                     }
                 }
             }
@@ -304,22 +312,42 @@ private fun PartIcon(kind: PartKind) = Canvas(Modifier.size(width = 44.dp, heigh
 @Composable
 private fun SelectionBar(part: OpticalComponent, model: LabViewModel) = Column(
     Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(LabColours.Panel)
+        // A phone on its side is not tall enough for everything a lens has.
+        .verticalScroll(rememberScrollState())
         .padding(start = 16.dp, end = 8.dp, top = 4.dp, bottom = 4.dp),
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            stringResource(R.string.part_and_angle, stringResource(part.kind.label), degrees(part.pose.rotation)),
-            Modifier.weight(1f),
-        )
-        TextButton({ model.remove(part.id) }) { Text(stringResource(R.string.remove)) }
+    val turning: @Composable RowScope.(narrow: Boolean) -> Unit = { narrow ->
+        TurnButton("−", 1.0) { model.turnBy(part.id, it) }
+        Text(degrees(part.pose.rotation), if (narrow) Modifier.weight(1f) else Modifier.width(68.dp), style = Readout, textAlign = TextAlign.Center)
+        TurnButton("+", 1.0) { model.turnBy(part.id, it) }
+    }
+    BoxWithConstraints {
+        val narrow = maxWidth < 300.dp
+        Column {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(part.kind.label), Modifier.weight(1f))
+                if (!narrow) turning(false)
+                TextButton({ model.remove(part.id) }) { Text(stringResource(R.string.remove)) }
+            }
+            if (narrow) Row(verticalAlignment = Alignment.CenterVertically) { turning(true) }
+        }
     }
     if (part is TransparentComponent) MaterialPicker(part, model)
     when (part) {
-        is LaserSource -> {
-            val nm = part.wavelength.nanometres
-            PropertySlider(
-                R.string.colour, stringResource(R.string.nanometres, nm), nm, 400f..700f, spectralColour(part.wavelength),
-            ) { model.change(part.copy(wavelength = Wavelength.ofNanometres(it))) }
+        is LaserSource -> ColourSlider(part.wavelength) { model.change(part.copy(wavelength = it)) }
+        is PointLamp -> ColourSlider(part.wavelength) { model.change(part.copy(wavelength = it)) }
+        is RayBox -> {
+            ColourSlider(part.wavelength) { model.change(part.copy(wavelength = it)) }
+            SizeSlider(part.width, 10f..100f) { model.change(part.copy(width = it)) }
+        }
+        is Lens -> {
+            // Measured from the middle of the lens, which is what a player can see.
+            Text(stringResource(R.string.focal_length, part.focus(Wavelength.ofNanometres(589.0)) * 1000), color = LabColours.Quiet)
+            val radius = abs(part.radius) * 1000
+            PropertySlider(R.string.curve, stringResource(R.string.millimetres, radius), radius, 60f..400f, LabColours.Text) {
+                model.change(part.copy(radius = it / 1000 * if (part.radius > 0) 1 else -1))
+            }
+            SizeSlider(part.height, 30f..100f) { model.change(part.copy(height = it)) }
         }
         is WhiteLamp -> Unit
         is PlaneMirror -> SizeSlider(part.length, 20f..150f) { model.change(part.copy(length = it)) }
@@ -350,12 +378,16 @@ private fun MaterialPicker(part: TransparentComponent, model: LabViewModel) = Co
 }
 
 @Composable
+private fun ColourSlider(wavelength: Wavelength, onChange: (Wavelength) -> Unit) = PropertySlider(
+    R.string.colour, stringResource(R.string.nanometres, wavelength.nanometres), wavelength.nanometres, 400f..700f, spectralColour(wavelength),
+) { onChange(Wavelength.ofNanometres(it)) }
+
+@Composable
 private fun SizeSlider(metres: Double, rangeMm: ClosedFloatingPointRange<Float>, onChange: (Double) -> Unit) =
     PropertySlider(
         R.string.size, stringResource(R.string.millimetres, metres * 1000), metres * 1000, rangeMm, LabColours.Text,
     ) { onChange(it / 1000) }
 
-/** Moves in whole units. */
 @Composable
 private fun PropertySlider(
     @StringRes label: Int,
@@ -364,17 +396,7 @@ private fun PropertySlider(
     range: ClosedFloatingPointRange<Float>,
     colour: Color,
     onChange: (Double) -> Unit,
-) = Row(verticalAlignment = Alignment.CenterVertically) {
-    val name = stringResource(label)
-    Slider(
-        value.toFloat(),
-        { onChange(round(it.toDouble())) },
-        Modifier.weight(1f).semantics { contentDescription = name },
-        valueRange = range,
-        colors = SliderDefaults.colors(thumbColor = colour, activeTrackColor = colour),
-    )
-    Text(shown, Modifier.width(76.dp), style = Readout, textAlign = TextAlign.End)
-}
+) = FineSlider(stringResource(label), shown, value.toFloat(), range, colour) { onChange(it.toDouble()) }
 
 /** Development only: the engine's own numbers, exactly as calculated. */
 @Composable

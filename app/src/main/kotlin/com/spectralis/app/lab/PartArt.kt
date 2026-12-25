@@ -18,7 +18,9 @@ import com.spectralis.optics.Material
 import com.spectralis.optics.Obstacle
 import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.PlaneMirror
+import com.spectralis.optics.PointLamp
 import com.spectralis.optics.Polygon
+import com.spectralis.optics.RayBox
 import com.spectralis.optics.Receiver
 import com.spectralis.optics.TransparentComponent
 import com.spectralis.optics.Vec2
@@ -39,6 +41,8 @@ fun DrawScope.drawPart(part: OpticalComponent, origin: Offset, pixelsPerMetre: F
         when (part) {
             is LaserSource -> art.laser(spectralColour(part.wavelength))
             is WhiteLamp -> art.lamp()
+            is RayBox -> art.rayBox(part, spectralColour(part.wavelength))
+            is PointLamp -> art.pointLamp(spectralColour(part.wavelength))
             is PlaneMirror -> art.mirror(part.length.toFloat())
             is Receiver -> art.receiver(part.aperture.toFloat(), arriving)
             is Obstacle -> art.block(part.width.toFloat(), part.height.toFloat())
@@ -148,6 +152,24 @@ private class PartArt(private val scope: DrawScope, private val scale: Float, pr
                 startY = -0.016f * scale, endY = 0.016f * scale,
             ), corner = 0f)
         }
+    }
+
+    /** A flat box with a narrow slot for each ray. */
+    fun rayBox(part: RayBox, hue: Color) {
+        val half = part.housing.vertices.maxOf { it.y }.toFloat()
+        metal(-RayBox.DEPTH.toFloat(), 0f, half, Color(0xFF4C5855), corner = 0.003f)
+        lineAcross(-0.012f, half, lerp(hue, Color.Black, 0.35f), 0.003f * scale)
+        for (ray in part.rays) {
+            val y = -ray.start.y.toFloat()
+            scope.drawLine(Color(0xFF070909), Offset(-0.006f, y) * scale, Offset(0f, y) * scale, 0.003f * scale)
+        }
+    }
+
+    /** A small bulb in a holder, with its glowing point where the light starts. */
+    fun pointLamp(hue: Color) {
+        metal(-PointLamp.DEPTH.toFloat(), -0.007f, 0.010f, Color(0xFF4C5855), corner = 0.003f)
+        scope.drawCircle(hue, 0.007f * scale, Offset.Zero, alpha = 0.35f)
+        scope.drawCircle(lerp(hue, Color.White, 0.6f), 0.0035f * scale, Offset.Zero)
     }
 
     fun mirror(length: Float) {
