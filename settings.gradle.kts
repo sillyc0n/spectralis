@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "photon-lab"
+rootProject.name = "spectralis"
 
 include(":optics", ":scenes", ":learning", ":storage", ":app")

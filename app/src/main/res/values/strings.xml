@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Photon Lab</string>
+    <string name="app_name">SPECTRALIS</string>
     <string name="tagline">Learn to control light.</string>
     <string name="back">Back</string>
 
@@ -7,10 +7,8 @@
     <string name="campaign_about">Learn optics step by step</string>
     <string name="laboratory">Laboratory</string>
     <string name="laboratory_about">Set up your own optical bench</string>
-    <string name="open_lab">Open the laboratory</string>
     <string name="engineering">Engineering projects</string>
     <string name="engineering_about">Design systems to a specification</string>
-    <string name="engineering_empty">There are no projects in this version yet. They will ask you to design an optical system and measure how well it performs.</string>
     <string name="progress">Progress</string>
     <string name="progress_about">What you can observe, explain and predict</string>
     <string name="settings">Settings</string>
@@ -91,4 +89,12 @@
     <string name="explanation_about">Say why it did that</string>
     <string name="prediction">Predict</string>
     <string name="prediction_about">Say what it will do before you see it</string>
+
+    <string name="engineering_intro">Each project gives you equipment, a few parts and a specification. The bench measures your design as you build it. There is more than one good answer.</string>
+    <string name="projects_finished">Projects finished: %1$d of %2$d</string>
+    <string name="parts_left">%1$s ×%2$d</string>
+    <string name="at_least">at least %1$s</string>
+    <string name="between">%1$s to %2$s</string>
+    <string name="met">Met</string>
+    <string name="not_met">Not met</string>
 </resources>

@@ -3,19 +3,27 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Given by the release workflow, from the tag. 1.2.3 becomes version code 10203.
+val appVersion = providers.gradleProperty("appVersion").orNull
+val appVersionCode = appVersion?.let {
+    val parts = Regex("""(\d+)\.(\d{1,2})\.(\d{1,2})""").matchEntire(it)?.groupValues?.drop(1)?.map(String::toInt)
+    requireNotNull(parts) { "The version must look like 1.2.3, not $it" }
+    parts[0] * 10_000 + parts[1] * 100 + parts[2]
+}
+
 android {
-    namespace = "com.photonlab.app"
+    namespace = "com.spectralis.app"
     compileSdk {
         version = release(libs.versions.compileSdk.get().toInt()) {
             minorApiLevel = libs.versions.compileSdkMinor.get().toInt()
         }
     }
     defaultConfig {
-        applicationId = "com.photonlab.app"
+        applicationId = "com.spectralis.app"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = appVersionCode ?: 1
+        versionName = appVersion ?: "dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {

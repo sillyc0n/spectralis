@@ -1,0 +1,207 @@
+{
+  "schemaVersion": 1,
+  "projects": [
+    {
+      "id": "over-the-wall",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": -0.15,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "obstacle",
+            "id": "wall",
+            "x": 0.0,
+            "y": -0.165,
+            "rotation": 0.0,
+            "width": 0.03,
+            "height": 0.27
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.2,
+            "y": -0.15,
+            "rotation": 1.8500490071,
+            "aperture": 0.08
+          }
+        ]
+      },
+      "parts": {
+        "mirror": 3
+      },
+      "mirrorReflectance": 0.95,
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.0009
+        }
+      ]
+    },
+    {
+      "id": "without-a-mirror",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": -0.025,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.128,
+            "y": -0.2415,
+            "rotation": 2.0943951024,
+            "aperture": 0.045
+          }
+        ]
+      },
+      "parts": {
+        "prism": 1,
+        "clearBlock": 1
+      },
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.0009
+        }
+      ]
+    },
+    {
+      "id": "watch-the-beam",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": 0,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "receiver",
+            "id": "main",
+            "x": 0.2,
+            "y": 0,
+            "rotation": 3.1415926536,
+            "aperture": 0.03
+          },
+          {
+            "type": "receiver",
+            "id": "monitor",
+            "x": 0,
+            "y": 0.2,
+            "rotation": 4.7123889804,
+            "aperture": 0.05
+          }
+        ]
+      },
+      "parts": {
+        "clearBlock": 1
+      },
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "main",
+          "atLeast": 0.0008
+        },
+        {
+          "type": "power",
+          "receiver": "monitor",
+          "atLeast": 5e-05,
+          "atMost": 0.00015
+        }
+      ]
+    },
+    {
+      "id": "two-colours",
+      "scene": {
+        "schemaVersion": 3,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "whiteLamp",
+            "id": "lamp",
+            "x": -0.2,
+            "y": 0.2,
+            "rotation": 0.0,
+            "power": 0.001
+          },
+          {
+            "type": "receiver",
+            "id": "blue",
+            "x": 0.149,
+            "y": -0.19,
+            "rotation": 1.8849555922,
+            "aperture": 0.022
+          },
+          {
+            "type": "receiver",
+            "id": "red",
+            "x": 0.188,
+            "y": -0.174,
+            "rotation": 2.0071286398,
+            "aperture": 0.022
+          }
+        ]
+      },
+      "parts": {
+        "prism": 1,
+        "clearBlock": 1,
+        "mirror": 1
+      },
+      "mirrorReflectance": 0.95,
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "blue",
+          "atLeast": 8e-05
+        },
+        {
+          "type": "purity",
+          "receiver": "blue",
+          "fromNanometres": 400,
+          "toNanometres": 490,
+          "atLeast": 0.9
+        },
+        {
+          "type": "power",
+          "receiver": "red",
+          "atLeast": 0.0002
+        },
+        {
+          "type": "purity",
+          "receiver": "red",
+          "fromNanometres": 580,
+          "toNanometres": 700,
+          "atLeast": 0.9
+        }
+      ]
+    }
+  ]
+}

@@ -72,6 +72,22 @@ Numbers quoted in the text are checked against the engine by a test.
 The waits follow the general finding that spaced recall lasts longer than repetition in one sitting. The exact
 numbers are our choice and haven't been tested with players.
 
+## Engineering projects
+
+A lesson has an answer; a project has a specification. The player gets fixed equipment and a limited supply of parts,
+and the bench measures the design all the time.
+
+| Project | The trade-off |
+|---|---|
+| Over the wall | Every real mirror loses 5%, so three are one too many |
+| Without a mirror | Total reflection is free, but each face costs some light, and more in denser materials |
+| Watch the beam | Enough light for the monitor, not too much, and the plate shifts the main beam |
+| Two colours, two places | Spread, distance and purity: ordinary glass alone doesn't separate the colours enough |
+
+- The light stays on and nothing is ever "wrong". The hint asks questions and doesn't give the design.
+- Values are rounded, but a share is always rounded down, so 89.9% never reads as 90%.
+- A finished project is recorded but doesn't count towards a competency: it shows that a design works, not why.
+
 ## How answers count
 
 - `ask` and `predict` steps count, each towards one competency, in lessons and in reviews.

@@ -19,7 +19,7 @@ mapping layer.
 **6. Scenes as JSON in Room, not a table per component.** Scenes are always read and written whole, and
 the same format will serve levels.
 
-**7. No dependency injection framework.** `PhotonLabApplication` creates two objects.
+**7. No dependency injection framework.** `SpectralisApplication` creates two objects.
 
 **8. A menu, not a bottom bar.** The bench needs the full screen. It always lists all five sections;
 those without content say so.
@@ -72,3 +72,19 @@ player, screen or set of rules.
 
 **24. Turning targets are at least 2° wide,** checked by a test, unless the bench displays the exact angle asked for.
 Playing by tapping known answers had hidden targets that were too narrow for a finger.
+
+**25. A project is the laboratory with rules,** not a new mode. The same view model, bench and controls take a
+`BenchRules`. Finished projects are stored beside finished lessons under `project/<id>`, so the database is unchanged.
+
+**26. Every project ships with a proven design in its tests,** including one degree of error in any part, and with
+careless designs that must fail for the reason the text gives.
+
+**27. In a project nothing covers the bench on a tall screen.** Requirements sit above it and controls below, both at
+a constant height, because selecting a part happens in the middle of a drag and the bench must not move then.
+
+**28. The app is SPECTRALIS, id `com.spectralis.app`.** It began as Photon Lab, `com.photonlab.app`. Android treats the
+new id as another app, so progress in the old one stays there. The id can't change after a store release.
+
+**29. Releases are built and signed on GitHub from a version tag,** with a key of their own. The version comes from the
+tag only. Gradle never sees the key: a separate step signs the finished file. Builds signed with a debug key can't be
+updated by a release and must be uninstalled first.

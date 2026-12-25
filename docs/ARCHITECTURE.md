@@ -6,7 +6,7 @@
 |---|---|---|
 | `:optics` | Geometry, units, components, the bench, the ray tracer. Pure Kotlin. | nothing |
 | `:scenes` | Versioned JSON for benches. Pure Kotlin. | `:optics` |
-| `:learning` | Lesson format, lesson files, objectives, lesson rules. Pure Kotlin. | `:optics`, `:scenes` |
+| `:learning` | Lesson and project formats and files, objectives, requirements, lesson rules. Pure Kotlin. | `:optics`, `:scenes` |
 | `:storage` | Room database: benches, settings, progress | `:optics`, `:scenes` |
 | `:app` | Compose UI, navigation, bench renderer, wiring | all but `:scenes` |
 
@@ -34,6 +34,8 @@ touch → BenchView → LabViewModel edit → new immutable Bench → trace(benc
 ```
 
 - `BenchView` calls a `BenchActions`, so each mode decides what may be touched. Lessons take this from the step.
+- `BenchRules` says which parts are fixed, which may be added and where the bench is saved. A project is the laboratory
+  with stricter rules and two `TaskPanels`; there is no second workbench.
 - `Projection` is the only place metres (y up) and pixels (y down) are converted.
 - One finger moves or turns a part, or pans. Once a second finger lands, that gesture only moves the view.
 - A layout that can't be read is copied to a separate row before the starting layout replaces it.
@@ -42,6 +44,7 @@ touch → BenchView → LabViewModel edit → new immutable Bench → trace(benc
 
 - `optics/src/test`: geometry and scientific correctness. No Android.
 - `scenes/src/test`: scene format, including a literal version 1 file.
-- `learning/src/test`: plays every shipped lesson to the end and rejects faulty files.
+- `learning/src/test`: plays every shipped lesson to the end, meets every project's specification with a reference
+  design, and rejects faulty files.
 - `app/src/test`: view model and projection.
 - `*/src/androidTest`: database, upgrades from version 1, and end-to-end interface, on a device.

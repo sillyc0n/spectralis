@@ -77,3 +77,23 @@ lesson, so an unsolvable step can't ship.
 
 `review.json` lists `{ "lesson": "<id>", "step": { … } }`. The step is an `ask` or `predict` as above, always with its own
 scene. Its texts use `review` as the lesson id. **Never change a question's id:** saved memory refers to it.
+
+## Engineering projects, version 1
+
+`projects.json` lists projects in order:
+
+| Field | Meaning |
+|---|---|
+| `id` | Never change it: saved designs and progress refer to it |
+| `scene` | A scene as above. Everything in it is fixed equipment |
+| `parts` | How many of each the player may add: `mirror`, `darkBlock`, `clearBlock`, `prism` |
+| `mirrorReflectance` | The share of light the supplied mirrors reflect; 1 if left out |
+| `requirements` | All must be met at once |
+
+A requirement is `{ "type": "power", "receiver", "atLeast", "atMost"? }` in watts, or `{ "type": "purity", "receiver",
+"fromNanometres", "toNanometres", "atLeast" }`, the share of the arriving power within those wavelengths.
+
+Texts are `project.<id>.title`, `.about`, `.task`, `.hint`, `.done`, and `.need.0`… for each requirement.
+
+`ProjectTest` needs a reference design for every project. It must use grid holes and whole degrees, and still work
+with any one part turned a degree too far. A saved design is dropped if the project's equipment has since changed.
