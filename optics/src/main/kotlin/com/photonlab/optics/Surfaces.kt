@@ -1,10 +1,13 @@
 package com.photonlab.optics
 
-/** What a flat surface does to light arriving at its outer side. */
+/** What a flat surface does to light. Opaque parts act only on light arriving at their outer side. */
 internal sealed interface SurfaceAction {
     data object Absorb : SurfaceAction
     data object Detect : SurfaceAction
     class Reflect(val reflectance: Double) : SurfaceAction
+
+    /** A boundary between two media, crossed from either side. */
+    data object Refract : SurfaceAction
 }
 
 /** The flat segment from [a] to [b] in the bench frame. [normal] is a unit vector pointing outwards. */
@@ -23,6 +26,7 @@ internal fun OpticalComponent.surfaces(): List<Surface> {
     return edges.flatMap { (a, b) ->
         val isFront = a.x == 0.0 && b.x == 0.0
         when {
+            this is TransparentComponent -> listOf(surface(a, b, SurfaceAction.Refract))
             isFront && this is PlaneMirror -> listOf(surface(a, b, SurfaceAction.Reflect(reflectance)))
             isFront && this is Receiver -> {
                 val low = Vec2(0.0, -aperture / 2)

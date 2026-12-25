@@ -41,15 +41,26 @@ sealed interface Objective {
         override fun isMet(light: TraceResult) = (light.received[receiver] ?: 0.0) >= atLeast
     }
 
-    /** Light reflects from [component] with this angle of incidence. */
+    /** Light first meets [component], a mirror or a transparent part, with this angle of incidence. */
     @Serializable
     @SerialName("incidence")
     data class Incidence(val component: String, val degrees: Double, val tolerance: Double) : Objective {
         override fun isMet(light: TraceResult): Boolean {
             val hit = light.segments.firstNotNullOfOrNull { s ->
-                s.hit?.takeIf { it.componentId == component && it.kind == HitKind.Reflected }
+                s.hit?.takeIf { it.componentId == component && it.kind != HitKind.Absorbed }
             } ?: return false
             return abs(Angles.toDegrees(hit.incidenceAngle) - degrees) <= tolerance
+        }
+    }
+
+    /** Most of the light is totally reflected inside [component], no further than [atMost] degrees from the normal. */
+    @Serializable
+    @SerialName("totalReflection")
+    data class TotalReflection(val component: String, val atMost: Double) : Objective {
+        override fun isMet(light: TraceResult) = light.segments.any { s ->
+            val hit = s.hit
+            hit != null && hit.componentId == component && hit.kind == HitKind.TotallyReflected &&
+                s.power > light.emitted / 2 && Angles.toDegrees(hit.incidenceAngle) <= atMost
         }
     }
 }

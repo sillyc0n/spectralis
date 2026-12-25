@@ -1,11 +1,14 @@
 package com.photonlab.scenes
 
 import com.photonlab.optics.Bench
+import com.photonlab.optics.GlassBlock
 import com.photonlab.optics.LaserSource
+import com.photonlab.optics.Material
 import com.photonlab.optics.Obstacle
 import com.photonlab.optics.OpticalComponent
 import com.photonlab.optics.PlaneMirror
 import com.photonlab.optics.Pose
+import com.photonlab.optics.Prism
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.Vec2
 import com.photonlab.optics.Wavelength
@@ -26,7 +29,8 @@ class UnreadableSceneException(message: String, cause: Throwable? = null) : Exce
  * All quantities are SI; angles are radians.
  */
 object SceneCodec {
-    const val VERSION = 1
+    /** 2 added glass blocks and prisms. A version 1 file is also a valid version 2 file. */
+    const val VERSION = 2
 
     private val json = Json {
         encodeDefaults = true
@@ -48,7 +52,7 @@ object SceneCodec {
     fun decode(root: JsonElement): Bench = try {
         val version = root.jsonObject.getValue("schemaVersion").jsonPrimitive.int
         // When VERSION rises, migrate `root` step by step here before decoding it.
-        if (version != VERSION) throw UnreadableSceneException("Unsupported scene version $version")
+        if (version !in 1..VERSION) throw UnreadableSceneException("Unsupported scene version $version")
         val dto = json.decodeFromJsonElement(SceneDto.serializer(), root)
         Bench(dto.width, dto.height, dto.components.map { it.toComponent() })
     } catch (e: IllegalArgumentException) { // includes SerializationException and failed validation
@@ -117,6 +121,40 @@ private data class ObstacleDto(
     val height: Double,
 ) : ComponentDto
 
+@Serializable
+@SerialName("glassBlock")
+private data class GlassBlockDto(
+    override val id: String,
+    override val x: Double,
+    override val y: Double,
+    override val rotation: Double,
+    val material: MaterialDto,
+    val width: Double,
+    val height: Double,
+) : ComponentDto
+
+@Serializable
+@SerialName("prism")
+private data class PrismDto(
+    override val id: String,
+    override val x: Double,
+    override val y: Double,
+    override val rotation: Double,
+    val material: MaterialDto,
+    val side: Double,
+    val apexAngle: Double,
+) : ComponentDto
+
+@Serializable
+private enum class MaterialDto(val material: Material) {
+    @SerialName("water") Water(Material.Water),
+    @SerialName("acrylic") Acrylic(Material.Acrylic),
+    @SerialName("glass") Glass(Material.Glass),
+    @SerialName("diamond") Diamond(Material.Diamond),
+}
+
+private fun Material.toDto() = MaterialDto.entries.first { it.material == this }
+
 private fun OpticalComponent.toDto(): ComponentDto {
     val (x, y) = pose.position
     val r = pose.rotation
@@ -125,6 +163,8 @@ private fun OpticalComponent.toDto(): ComponentDto {
         is PlaneMirror -> PlaneMirrorDto(id, x, y, r, length, reflectance)
         is Receiver -> ReceiverDto(id, x, y, r, aperture)
         is Obstacle -> ObstacleDto(id, x, y, r, width, height)
+        is GlassBlock -> GlassBlockDto(id, x, y, r, material.toDto(), width, height)
+        is Prism -> PrismDto(id, x, y, r, material.toDto(), side, apexAngle)
     }
 }
 
@@ -135,5 +175,7 @@ private fun ComponentDto.toComponent(): OpticalComponent {
         is PlaneMirrorDto -> PlaneMirror(id, pose, length, reflectance)
         is ReceiverDto -> Receiver(id, pose, aperture)
         is ObstacleDto -> Obstacle(id, pose, width, height)
+        is GlassBlockDto -> GlassBlock(id, pose, material.material, width, height)
+        is PrismDto -> Prism(id, pose, material.material, side, apexAngle)
     }
 }

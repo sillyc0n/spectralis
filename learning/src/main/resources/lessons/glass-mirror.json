@@ -1,0 +1,147 @@
+{
+  "schemaVersion": 1,
+  "chapter": "refraction",
+  "id": "glass-mirror",
+  "concept": "total-internal-reflection",
+  "mathematics": [
+    "angles"
+  ],
+  "prerequisites": [
+    "trapped-light",
+    "predict"
+  ],
+  "steps": [
+    {
+      "type": "predict",
+      "id": "corner",
+      "competency": "prediction",
+      "objective": {
+        "type": "receives",
+        "receiver": "receiver",
+        "atLeast": 0.0008
+      },
+      "overlay": "angles",
+      "scene": {
+        "schemaVersion": 2,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": -0.08,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.04,
+            "y": -0.08,
+            "rotation": 1.5707963268,
+            "material": "glass",
+            "side": 0.16,
+            "apexAngle": 1.5707963268
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.0933,
+            "y": 0.2,
+            "rotation": 4.7123889804,
+            "aperture": 0.03
+          }
+        ]
+      },
+      "turnable": [
+        "prism"
+      ]
+    },
+    {
+      "type": "ask",
+      "id": "water",
+      "competency": "prediction",
+      "options": 3,
+      "correct": 1,
+      "overlay": "angles",
+      "scene": {
+        "schemaVersion": 2,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": -0.08,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.04,
+            "y": -0.08,
+            "rotation": 2.3561944902,
+            "material": "glass",
+            "side": 0.16,
+            "apexAngle": 1.5707963268
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.0933,
+            "y": 0.2,
+            "rotation": 4.7123889804,
+            "aperture": 0.03
+          }
+        ]
+      }
+    },
+    {
+      "type": "read",
+      "id": "see",
+      "overlay": "angles",
+      "scene": {
+        "schemaVersion": 2,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": -0.08,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "prism",
+            "id": "prism",
+            "x": 0.04,
+            "y": -0.08,
+            "rotation": 2.3561944902,
+            "material": "water",
+            "side": 0.16,
+            "apexAngle": 1.5707963268
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.0933,
+            "y": 0.2,
+            "rotation": 4.7123889804,
+            "aperture": 0.03
+          }
+        ]
+      },
+      "turnable": [
+        "prism"
+      ]
+    }
+  ]
+}

@@ -28,7 +28,14 @@
     <string name="laser">Laser</string>
     <string name="mirror">Mirror</string>
     <string name="receiver">Receiver</string>
-    <string name="block">Block</string>
+    <string name="block">Dark block</string>
+    <string name="clear_block">Clear block</string>
+    <string name="prism">Prism</string>
+    <string name="water">Water</string>
+    <string name="acrylic">Acrylic</string>
+    <string name="glass">Glass</string>
+    <string name="diamond">Diamond</string>
+    <string name="refractive_index">Refractive index %1$.2f</string>
     <string name="reset">Reset bench</string>
     <string name="fit">Show whole bench</string>
     <string name="more">More options</string>

@@ -1,5 +1,8 @@
 package com.photonlab.optics
 
+import kotlin.math.cos
+import kotlin.math.sin
+
 /**
  * Something mounted on the bench. Components are immutable data describing geometry and material;
  * they never decide where light goes. Only the ray tracer applies physics.
@@ -96,6 +99,61 @@ public data class Obstacle(
     override val housing: Polygon get() = Polygon.rectangle(-width / 2, width / 2, height / 2)
 
     override fun withPose(pose: Pose): Obstacle = copy(pose = pose)
+}
+
+/** A part that light can pass through. It absorbs nothing; light bends and partly reflects at its faces. */
+public sealed interface TransparentComponent : OpticalComponent {
+    public val material: Material
+
+    public fun withMaterial(material: Material): TransparentComponent
+}
+
+/** A rectangular block centred on the origin, [width] along the way it faces and [height] across. */
+public data class GlassBlock(
+    override val id: String,
+    override val pose: Pose,
+    override val material: Material = Material.Glass,
+    val width: Double = 0.060,
+    val height: Double = 0.100,
+) : TransparentComponent {
+    init {
+        requireSize(width)
+        requireSize(height)
+    }
+
+    override val housing: Polygon get() = Polygon.rectangle(-width / 2, width / 2, height / 2)
+
+    override fun withPose(pose: Pose): GlassBlock = copy(pose = pose)
+
+    override fun withMaterial(material: Material): GlassBlock = copy(material = material)
+}
+
+/**
+ * A triangular prism with two equal sides of length [side] meeting at [apexAngle] (radians).
+ * The apex points along +x and the origin is the centroid.
+ */
+public data class Prism(
+    override val id: String,
+    override val pose: Pose,
+    override val material: Material = Material.Glass,
+    val side: Double = 0.080,
+    val apexAngle: Double = Angles.toRadians(60.0),
+) : TransparentComponent {
+    init {
+        requireSize(side)
+        require(apexAngle > 0.0 && apexAngle < Math.PI) { "Apex angle must be between 0 and 180°" }
+    }
+
+    override val housing: Polygon
+        get() {
+            val height = side * cos(apexAngle / 2)
+            val halfBase = side * sin(apexAngle / 2)
+            return Polygon(listOf(Vec2(-height / 3, -halfBase), Vec2(2 * height / 3, 0.0), Vec2(-height / 3, halfBase)))
+        }
+
+    override fun withPose(pose: Pose): Prism = copy(pose = pose)
+
+    override fun withMaterial(material: Material): Prism = copy(material = material)
 }
 
 private fun requireSize(metres: Double) =

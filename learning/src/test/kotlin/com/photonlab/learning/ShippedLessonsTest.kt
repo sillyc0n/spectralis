@@ -2,13 +2,18 @@ package com.photonlab.learning
 
 import com.photonlab.optics.Angles
 import com.photonlab.optics.HitKind
+import com.photonlab.optics.Material
 import com.photonlab.optics.Vec2
+import com.photonlab.optics.Wavelength
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.math.abs
+import kotlin.math.asin
+import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /** Plays the lessons that ship with the app. */
 class ShippedLessonsTest {
@@ -29,7 +34,7 @@ class ShippedLessonsTest {
     }
 
     @Test fun `every lesson can be finished and nothing is solved at the start`() {
-        assertEquals(5, catalog.lessons.size)
+        assertEquals(9, catalog.lessons.size)
         for (lesson in catalog.lessons) {
             var s = LessonSession.start(lesson)
             while (true) {
@@ -75,6 +80,45 @@ class ShippedLessonsTest {
         }
     }
 
+    /** Steps to [id], solving everything before it. */
+    private fun reach(lesson: String, id: String): LessonSession {
+        var s = LessonSession.start(catalog[lesson]!!)
+        while (s.step.id != id) s = solve(s).next()!!
+        return s
+    }
+
+    private fun LessonSession.hits(component: String) = light!!.segments.mapNotNull { it.hit }.filter { it.componentId == component }
+
+    /** The lesson text quotes these numbers, so they must be what the bench shows. */
+    @Test fun `numbers in the refraction lessons are what the engine finds`() {
+        for ((step, inside) in listOf("glass" to 28, "diamond" to 17)) {
+            val hit = solve(reach("how-much", step)).hits("block").first()
+            assertEquals(45.0, Angles.toDegrees(hit.incidenceAngle), 0.5)
+            assertEquals(step, inside, Angles.toDegrees(hit.refractionAngle!!).roundToInt())
+        }
+        val yellow = Wavelength.ofNanometres(589.0)
+        fun degrees(sine: Double) = Angles.toDegrees(asin(sine))
+        val water = Material.Water.refractiveIndex(yellow)
+        val glass = Material.Glass.refractiveIndex(yellow)
+        assertEquals(32, degrees(sin(Angles.toRadians(45.0)) / water).roundToInt())
+        assertEquals(49, degrees(1 / water).roundToInt())
+        assertEquals(41, degrees(1 / glass).roundToInt())
+        assertEquals(198_000.0, Material.Glass.speedOfLight(yellow) / 1000, 500.0)
+        assertEquals("2.42 1.52 1.33", listOf(Material.Diamond, Material.Glass, Material.Water)
+            .joinToString(" ") { "%.2f".format(java.util.Locale.ROOT, it.refractiveIndex(yellow)) })
+    }
+
+    @Test fun `the prism reflects everything in glass and loses most of it in water`() {
+        val glass = solve(reach("glass-mirror", "corner"))
+        assertTrue(glass.hits("prism").any { it.kind == HitKind.TotallyReflected })
+        val water = reach("glass-mirror", "see")
+        val long = water.light!!.segments[1]
+        assertEquals(45.0, Angles.toDegrees(long.hit!!.incidenceAngle), 1e-6)
+        assertEquals(HitKind.Refracted, long.hit!!.kind)
+        val received = water.light!!.received["receiver"]!!
+        assertTrue("$received", received > 0.0 && received < 0.2e-3)
+    }
+
     @Test fun `each competency is assessed`() {
         val counts = catalog.lessons.flatMap { it.steps }.mapNotNull { it.shows }.groupingBy { it }.eachCount()
         for (c in Competency.entries) assertTrue("$c: $counts", (counts[c] ?: 0) >= 2)
@@ -86,6 +130,7 @@ class ShippedLessonsTest {
         val keys = Regex("\"([^\"]+)\":").findAll(text).map { it.groupValues[1] }.toList()
         for (key in keys) {
             val owner = key.substringBeforeLast('.').removeSuffix(".option")
+            if (owner == "chapter") continue
             assertTrue(key, owner in steps || catalog[owner] != null)
         }
         assertTrue(abs(keys.size) > 50)

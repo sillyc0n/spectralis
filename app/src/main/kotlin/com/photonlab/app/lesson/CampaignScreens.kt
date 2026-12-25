@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.photonlab.app.R
@@ -45,7 +46,14 @@ fun CampaignScreen(catalog: LessonCatalog, progress: Progress?, onOpen: (Lesson)
     SectionPage(R.string.campaign, onBack) {
         if (progress == null) return@SectionPage
         val next = catalog.lessons.firstOrNull { it.id !in progress.finishedLessons }
-        catalog.lessons.forEach { lesson ->
+        catalog.lessons.forEachIndexed { i, lesson ->
+            if (lesson.chapter != catalog.lessons.getOrNull(i - 1)?.chapter) {
+                if (i > 0) Spacer(Modifier.height(20.dp))
+                Text(
+                    catalog.chapterTitle(lesson.chapter),
+                    Modifier.padding(bottom = 8.dp).semantics { heading() }, color = LabColours.Quiet,
+                )
+            }
             LessonRow(
                 catalog.title(lesson), catalog.about(lesson),
                 finished = lesson.id in progress.finishedLessons, isNext = lesson == next,

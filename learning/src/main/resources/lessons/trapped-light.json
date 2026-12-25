@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "chapter": "refraction",
+  "id": "trapped-light",
+  "concept": "total-internal-reflection",
+  "mathematics": [
+    "angles"
+  ],
+  "prerequisites": [
+    "how-much"
+  ],
+  "steps": [
+    {
+      "type": "read",
+      "id": "surface",
+      "overlay": "angles",
+      "scene": {
+        "schemaVersion": 2,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "glassBlock",
+            "id": "water",
+            "x": 0,
+            "y": -0.12,
+            "rotation": 0.0,
+            "material": "water",
+            "width": 0.5,
+            "height": 0.3
+          },
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.05,
+            "y": -0.12,
+            "rotation": 1.2217304764,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          }
+        ]
+      },
+      "turnable": [
+        "laser"
+      ]
+    },
+    {
+      "type": "do",
+      "id": "critical",
+      "objective": {
+        "type": "totalReflection",
+        "component": "water",
+        "atMost": 50.5
+      },
+      "overlay": "angles",
+      "turnable": [
+        "laser"
+      ]
+    },
+    {
+      "type": "ask",
+      "id": "why",
+      "competency": "explanation",
+      "options": 3,
+      "correct": 0,
+      "overlay": "angles"
+    },
+    {
+      "type": "ask",
+      "id": "from-air",
+      "competency": "prediction",
+      "options": 3,
+      "correct": 1,
+      "overlay": "angles"
+    }
+  ]
+}

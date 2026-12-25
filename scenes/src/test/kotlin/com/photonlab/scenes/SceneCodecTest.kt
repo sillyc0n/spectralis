@@ -1,10 +1,13 @@
 package com.photonlab.scenes
 
 import com.photonlab.optics.Bench
+import com.photonlab.optics.GlassBlock
 import com.photonlab.optics.LaserSource
+import com.photonlab.optics.Material
 import com.photonlab.optics.Obstacle
 import com.photonlab.optics.PlaneMirror
 import com.photonlab.optics.Pose
+import com.photonlab.optics.Prism
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.Vec2
 import com.photonlab.optics.Wavelength
@@ -22,7 +25,9 @@ class SceneCodecTest {
                 PlaneMirror("b", Pose(Vec2(0.0, 0.0), 3.0), 0.05, 0.95),
                 Receiver("c", Pose(Vec2(0.2, 0.1)), 0.02),
                 Obstacle("d", Pose(Vec2(0.2, -0.1)), 0.03, 0.04),
-            ),
+            ) + Material.entries.flatMap {
+                listOf(GlassBlock("g$it", Pose(Vec2.Zero, 0.5), it, 0.05, 0.07), Prism("p$it", Pose(Vec2.Zero), it, 0.06, 1.2))
+            },
         )
         assertEquals(bench, SceneCodec.decode(SceneCodec.encode(bench)))
     }
@@ -37,6 +42,17 @@ class SceneCodecTest {
         val bench = SceneCodec.decode(text)
         assertEquals(listOf("laser-1", "mirror-1", "receiver-1", "block-1"), bench.components.map { it.id })
         assertEquals(PlaneMirror("mirror-1", Pose(Vec2(0.1, 0.0), 2.0)), bench["mirror-1"])
+    }
+
+    @Test fun `version 2 files stay readable`() {
+        val text = """{"schemaVersion":2,"width":0.6,"height":0.6,"components":[
+            {"type":"glassBlock","id":"glass-1","x":0.1,"y":0.0,"rotation":0.0,"material":"water","width":0.06,"height":0.1},
+            {"type":"prism","id":"prism-1","x":0.0,"y":0.0,"rotation":1.0,"material":"diamond","side":0.08,"apexAngle":1.5}]}"""
+        val expected = listOf(
+            GlassBlock("glass-1", Pose(Vec2(0.1, 0.0)), Material.Water, 0.06, 0.1),
+            Prism("prism-1", Pose(Vec2.Zero, 1.0), Material.Diamond, 0.08, 1.5),
+        )
+        assertEquals(expected, SceneCodec.decode(text).components)
     }
 
     @Test fun `bad scenes are reported, never guessed at`() {

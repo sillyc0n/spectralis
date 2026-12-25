@@ -2,11 +2,13 @@ package com.photonlab.optics
 
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.sqrt
 
 /** When to give up on a ray. Whatever power is dropped is reported in [TraceResult.cutOff]. */
 public data class TraceLimits(
-    /** Reflections followed along one ray. */
+    /** Surfaces met one after another along one path. */
     val maxBounces: Int = 100,
     /** A ray is dropped once it carries less than this fraction of what its source emitted. */
     val minPowerFraction: Double = 1e-6,
@@ -18,18 +20,33 @@ public data class TraceLimits(
     }
 }
 
-public enum class HitKind { Reflected, Detected, Absorbed }
+public enum class HitKind {
+    /** By a mirror. */
+    Reflected,
 
-/** Light meeting a surface. Angles are measured from [normal], in radians. */
+    /** At a boundary between two media, with part of the light reflected. */
+    Refracted,
+
+    /** At a boundary, with none of the light getting through. */
+    TotallyReflected,
+    Detected,
+    Absorbed,
+}
+
+/** Light meeting a surface. Angles are measured from the normal, in radians. */
 public data class Hit(
     val componentId: String,
     val point: Vec2,
+    /** Unit normal on the side the light came from. */
     val normal: Vec2,
     val kind: HitKind,
     val incidenceAngle: Double,
-    /** Direction and angle of the outgoing ray, measured from it rather than copied; null if none. */
+    /** Direction and angle of the reflected ray, measured from it rather than copied; null if none. */
     val outgoing: Vec2? = null,
     val reflectionAngle: Double? = null,
+    /** Direction of the refracted ray and its angle from the normal on the far side; null if none. */
+    val refracted: Vec2? = null,
+    val refractionAngle: Double? = null,
 )
 
 /** A straight piece of a ray's path. [hit] is what it ran into, or null if it left the bench. */
@@ -62,7 +79,17 @@ public data class TraceResult(
 public fun trace(bench: Bench, limits: TraceLimits = TraceLimits()): TraceResult = Tracer(bench, limits).run()
 
 private class Tracer(private val bench: Bench, private val limits: TraceLimits) {
+    /** Light still to be followed. [ignoring] are surfaces it is leaving, which it can't meet at once. */
+    private class Ray(
+        val start: Vec2,
+        val direction: Vec2,
+        val power: Double,
+        val bounces: Int,
+        val ignoring: List<Surface>,
+    )
+
     private val surfaces = bench.components.flatMap { it.surfaces() }
+    private val transparent = bench.components.filterIsInstance<TransparentComponent>()
     private val segments = mutableListOf<RaySegment>()
     private val received = bench.components.filterIsInstance<Receiver>().associateTo(linkedMapOf()) { it.id to 0.0 }
     private var absorbed = 0.0
@@ -76,89 +103,126 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
     }
 
     private fun follow(laser: LaserSource) {
-        var start = laser.pose.position
-        var direction = laser.pose.forward
-        var power = laser.power
-        var leaving: OpticalComponent = laser
-        var bounces = 0
-        if (power == 0.0) return
+        if (laser.power == 0.0) return
+        val origin = laser.pose.position
 
-        // A laser pushed inside another part can't shine out of it.
-        if (bench.components.any { it !== laser && it.pose.toLocal(start) in it.housing }) {
-            absorbed += power
+        // A laser pushed inside an opaque part can't shine out of it.
+        if (bench.components.any { it !== laser && it !is TransparentComponent && it.pose.toLocal(origin) in it.housing }) {
+            absorbed += laser.power
             return
         }
-
-        while (true) {
-            if (bounces > limits.maxBounces || segments.size >= limits.maxSegments ||
-                power < laser.power * limits.minPowerFraction
+        // First in, first out: the order of segments follows the light outwards from the laser.
+        val waiting = ArrayDeque<Ray>()
+        waiting += Ray(origin, laser.pose.forward, laser.power, 0, surfaces.filter { it.owner === laser })
+        while (waiting.isNotEmpty()) {
+            val ray = waiting.removeFirst()
+            if (ray.bounces > limits.maxBounces || segments.size >= limits.maxSegments ||
+                ray.power < laser.power * limits.minPowerFraction
             ) {
-                cutOff += power
-                return
+                cutOff += ray.power
+            } else {
+                waiting += advance(ray, laser)
             }
-            val struck = nearest(start, direction, leaving)
-            if (struck == null) {
-                val end = start + direction * (2 * hypot(bench.width, bench.height))
-                segments += RaySegment(laser.id, start, end, direction, laser.wavelength, power, null)
-                escaped += power
-                return
-            }
+        }
+    }
 
-            val (surface, distance) = struck
-            val point = start + direction * distance
-            val normal = surface.normal
-            // Light reaching a face from inside a part has nowhere to go.
-            val action = if (direction dot normal < 0) surface.action else SurfaceAction.Absorb
-            val incidence = angleBetween(-direction, normal)
-            fun record(kind: HitKind, outgoing: Vec2? = null) {
-                val hit = Hit(
-                    surface.owner.id, point, normal, kind, incidence,
-                    outgoing, outgoing?.let { angleBetween(it, normal) },
-                )
-                segments += RaySegment(laser.id, start, point, direction, laser.wavelength, power, hit)
+    /** Takes [ray] to the next surface and returns what leaves it. */
+    private fun advance(ray: Ray, laser: LaserSource): List<Ray> {
+        val direction = ray.direction
+        val struck = nearest(ray)
+        if (struck == null) {
+            val end = ray.start + direction * (2 * hypot(bench.width, bench.height))
+            segments += RaySegment(laser.id, ray.start, end, direction, laser.wavelength, ray.power, null)
+            escaped += ray.power
+            return emptyList()
+        }
+
+        val surface = struck.surface
+        val point = ray.start + direction * struck.distance
+        val arrivesOutside = direction dot surface.normal < 0
+        val normal = if (arrivesOutside) surface.normal else -surface.normal
+        val incidence = angleBetween(-direction, normal)
+        fun record(kind: HitKind, reflected: Vec2? = null, refracted: Vec2? = null) {
+            val hit = Hit(
+                surface.owner.id, point, normal, kind, incidence,
+                reflected, reflected?.let { angleBetween(it, normal) },
+                refracted, refracted?.let { angleBetween(it, -normal) },
+            )
+            segments += RaySegment(laser.id, ray.start, point, direction, laser.wavelength, ray.power, hit)
+        }
+        fun onward(towards: Vec2, power: Double, ignoring: List<Surface>) =
+            Ray(point, towards, power, ray.bounces + 1, ignoring)
+
+        val action = surface.action
+        // Light reaching an opaque face from inside the part has nowhere to go.
+        if (action == SurfaceAction.Absorb || (action != SurfaceAction.Refract && !arrivesOutside)) {
+            record(HitKind.Absorbed)
+            absorbed += ray.power
+            return emptyList()
+        }
+        return when (action) {
+            SurfaceAction.Absorb -> emptyList() // handled above
+            SurfaceAction.Detect -> {
+                record(HitKind.Detected)
+                received.merge(surface.owner.id, ray.power, Double::plus)
+                emptyList()
             }
-            when (action) {
-                SurfaceAction.Absorb -> {
-                    record(HitKind.Absorbed)
-                    absorbed += power
-                    return
-                }
-                SurfaceAction.Detect -> {
-                    record(HitKind.Detected)
-                    received.merge(surface.owner.id, power, Double::plus)
-                    return
-                }
-                is SurfaceAction.Reflect -> {
-                    val outgoing = reflect(direction, normal)
-                    val kept = power * action.reflectance
-                    record(HitKind.Reflected, outgoing.takeIf { kept > 0.0 })
-                    absorbed += power - kept
-                    if (kept == 0.0) return
-                    start = point
-                    direction = outgoing
-                    power = kept
-                    leaving = surface.owner
-                    bounces++
+            is SurfaceAction.Reflect -> {
+                val outgoing = reflect(direction, normal)
+                val kept = ray.power * action.reflectance
+                record(HitKind.Reflected, outgoing.takeIf { kept > 0.0 })
+                absorbed += ray.power - kept
+                // Housings are convex, so light leaving an opaque part can't meet any of it again.
+                if (kept == 0.0) emptyList() else listOf(onward(outgoing, kept, surfaces.filter { it.owner === surface.owner }))
+            }
+            SurfaceAction.Refract -> {
+                val before = indexAt(point + normal * BESIDE, laser.wavelength)
+                val after = indexAt(point - normal * BESIDE, laser.wavelength)
+                val outgoing = reflect(direction, normal)
+                val through = refract(direction, normal, before, after)
+                if (through == null) {
+                    record(HitKind.TotallyReflected, outgoing)
+                    listOf(onward(outgoing, ray.power, struck.tied))
+                } else {
+                    val mirrored = ray.power * fresnelReflectance(before, after, incidence, angleBetween(through, -normal))
+                    record(HitKind.Refracted, outgoing.takeIf { mirrored > 0.0 }, through)
+                    listOfNotNull(
+                        onward(through, ray.power - mirrored, struck.tied),
+                        if (mirrored > 0.0) onward(outgoing, mirrored, struck.tied) else null,
+                    )
                 }
             }
         }
     }
 
+    /** Where transparent parts overlap, the one added last counts. */
+    private fun indexAt(p: Vec2, wavelength: Wavelength): Double =
+        transparent.lastOrNull { it.pose.toLocal(p) in it.housing }?.material?.refractiveIndex(wavelength) ?: AIR_INDEX
+
+    private class Struck(val surface: Surface, val distance: Double, val tied: List<Surface>)
+
     /**
-     * The first surface ahead. [leaving] is skipped entirely: housings are convex with flat sides,
-     * so a ray moving away from one can't meet it again. That makes self-hits impossible without
-     * relying on a tolerance.
+     * The first surface ahead. Surfaces are flat, so a ray can't meet the one it is leaving again before
+     * it has met another. Skipping that one by identity makes self-hits impossible without a tolerance.
      *
-     * Where surfaces coincide, as at a corner, one that ends the ray beats a mirror.
+     * Where surfaces coincide, as at a corner or between touching parts, they act as one: a surface that
+     * ends the ray beats a mirror, and a mirror beats a boundary.
      */
-    private fun nearest(start: Vec2, direction: Vec2, leaving: OpticalComponent): Pair<Surface, Double>? {
+    private fun nearest(ray: Ray): Struck? {
         val ahead = surfaces.mapNotNull { surface ->
-            if (surface.owner === leaving) return@mapNotNull null
-            distanceTo(surface, start, direction)?.let { surface to it }
+            if (surface in ray.ignoring) return@mapNotNull null
+            distanceTo(surface, ray.start, ray.direction)?.let { surface to it }
         }
         val closest = ahead.minOfOrNull { it.second } ?: return null
         val tied = ahead.filter { it.second <= closest + COINCIDENT }
-        return tied.firstOrNull { it.first.action !is SurfaceAction.Reflect } ?: tied.first()
+        val (surface, distance) = tied.minBy { (surface, _) ->
+            when (surface.action) {
+                SurfaceAction.Absorb, SurfaceAction.Detect -> 0
+                is SurfaceAction.Reflect -> 1
+                SurfaceAction.Refract -> 2
+            }
+        }
+        return Struck(surface, distance, tied.map { it.first })
     }
 
     /** Distance along a unit [direction] to [surface], or null if the ray misses or runs parallel to it. */
@@ -185,6 +249,9 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
 
         /** Sine of the smallest angle at which a ray still counts as crossing a surface. */
         const val PARALLEL = 1e-12
+
+        /** How far to either side of a boundary to look for the medium there, in metres. */
+        const val BESIDE = 1e-8
     }
 }
 
@@ -192,6 +259,27 @@ private class Tracer(private val bench: Bench, private val limits: TraceLimits) 
 internal fun reflect(direction: Vec2, normal: Vec2): Vec2 {
     val r = direction - normal * (2 * (direction dot normal))
     return r * (1 / r.length)
+}
+
+/**
+ * Snell's law in vector form: the unit direction after crossing from index [n1] into [n2], or null if
+ * the light is totally reflected. [normal] points back towards the side the light came from.
+ */
+internal fun refract(direction: Vec2, normal: Vec2, n1: Double, n2: Double): Vec2? {
+    val ratio = n1 / n2
+    val cosIn = -(direction dot normal)
+    val sinOutSquared = ratio * ratio * (1 - cosIn * cosIn)
+    if (sinOutSquared >= 1.0) return null
+    val t = direction * ratio + normal * (ratio * cosIn - sqrt(1 - sinOutSquared))
+    return t * (1 / t.length)
+}
+
+/** The fraction of unpolarised light reflected at a boundary: the mean of both polarisations. */
+internal fun fresnelReflectance(n1: Double, n2: Double, angleIn: Double, angleOut: Double): Double {
+    if (n1 == n2) return 0.0
+    val s = (n1 * cos(angleIn) - n2 * cos(angleOut)) / (n1 * cos(angleIn) + n2 * cos(angleOut))
+    val p = (n1 * cos(angleOut) - n2 * cos(angleIn)) / (n1 * cos(angleOut) + n2 * cos(angleIn))
+    return (s * s + p * p) / 2
 }
 
 /** Unsigned angle in [0, π]. Uses atan2 because acos loses precision near 0. */

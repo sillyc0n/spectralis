@@ -5,6 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -13,10 +14,13 @@ import androidx.compose.ui.unit.dp
 import com.photonlab.app.ui.spectralColour
 import com.photonlab.optics.Angles
 import com.photonlab.optics.LaserSource
+import com.photonlab.optics.Material
 import com.photonlab.optics.Obstacle
 import com.photonlab.optics.OpticalComponent
 import com.photonlab.optics.PlaneMirror
+import com.photonlab.optics.Polygon
 import com.photonlab.optics.Receiver
+import com.photonlab.optics.TransparentComponent
 import com.photonlab.optics.Vec2
 
 /** The room light comes from the upper left of the screen, whichever way a part is turned. */
@@ -35,6 +39,7 @@ fun DrawScope.drawPart(part: OpticalComponent, origin: Offset, pixelsPerMetre: F
             is PlaneMirror -> art.mirror(part.length.toFloat())
             is Receiver -> art.receiver(part.aperture.toFloat(), arriving)
             is Obstacle -> art.block(part.width.toFloat(), part.height.toFloat())
+            is TransparentComponent -> art.clear(part)
         }
     }
 
@@ -45,6 +50,13 @@ fun DrawScope.drawPartShadow(part: OpticalComponent, origin: Offset, pixelsPerMe
         translate(cast.x, cast.y)
         rotate(-Angles.toDegrees(part.pose.rotation).toFloat(), Offset.Zero)
     }) {
+        if (part is TransparentComponent) {
+            // Clear parts cast a faint shadow, in their own shape.
+            val outline = part.housing.path(pixelsPerMetre)
+            for (grow in 1..3) drawPath(outline, Color.Black, alpha = 0.06f, style = Stroke(grow * 4.dp.toPx()))
+            drawPath(outline, Color.Black, alpha = 0.12f)
+            return@withTransform
+        }
         val corners = part.housing.vertices
         val topLeft = Offset(corners.minOf { it.x }.toFloat(), corners.minOf { it.y }.toFloat()) * pixelsPerMetre
         val bottomRight = Offset(corners.maxOf { it.x }.toFloat(), corners.maxOf { it.y }.toFloat()) * pixelsPerMetre
@@ -58,6 +70,22 @@ fun DrawScope.drawPartShadow(part: OpticalComponent, origin: Offset, pixelsPerMe
         }
     }
 }
+
+private fun Polygon.path(pixelsPerMetre: Float) = Path().apply {
+    vertices.forEachIndexed { i, v ->
+        val (x, y) = Offset(v.x.toFloat(), -v.y.toFloat()) * pixelsPerMetre
+        if (i == 0) moveTo(x, y) else lineTo(x, y)
+    }
+    close()
+}
+
+private val Material.tint: Color
+    get() = when (this) {
+        Material.Water -> Color(0xFF6FB4DC)
+        Material.Acrylic -> Color(0xFFC9D6DC)
+        Material.Glass -> Color(0xFFA5DCC8)
+        Material.Diamond -> Color(0xFFEAF2FF)
+    }
 
 private class PartArt(private val scope: DrawScope, private val scale: Float, private val light: Vec2) {
     /** A rounded box from [left] to [right] metres along x and [half] metres either side of the axis. */
@@ -129,6 +157,19 @@ private class PartArt(private val scope: DrawScope, private val scale: Float, pr
                 startX = -0.014f * scale, endX = 0f,
             ),
             corner = 0.001f,
+        )
+    }
+
+    /** Thin enough to see beams through; edges facing the room light shine, as polished ones do. */
+    fun clear(part: TransparentComponent) {
+        val outline = part.housing.path(scale)
+        val tint = part.material.tint
+        val reach = part.housing.vertices.maxOf { it.length }.toFloat() * scale
+        val towards = Offset(light.x.toFloat(), -light.y.toFloat()) * reach
+        scope.drawPath(outline, Brush.linearGradient(listOf(tint.copy(alpha = 0.26f), tint.copy(alpha = 0.10f)), towards, -towards))
+        scope.drawPath(
+            outline, Brush.linearGradient(listOf(lerp(tint, Color.White, 0.6f).copy(alpha = 0.9f), tint.copy(alpha = 0.35f)), towards, -towards),
+            style = Stroke(1.5f * scope.density),
         )
     }
 

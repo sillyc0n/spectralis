@@ -4,6 +4,7 @@ import com.photonlab.optics.Bench
 import com.photonlab.optics.OpticalComponent
 import com.photonlab.optics.PlaneMirror
 import com.photonlab.optics.Receiver
+import com.photonlab.optics.TransparentComponent
 import com.photonlab.scenes.SceneCodec
 import com.photonlab.scenes.UnreadableSceneException
 import kotlinx.serialization.SerialName
@@ -17,6 +18,7 @@ class InvalidLessonException(message: String, cause: Throwable? = null) : Except
 class LessonCatalog(val lessons: List<Lesson>, private val texts: Map<String, String>) {
     operator fun get(id: String): Lesson? = lessons.find { it.id == id }
 
+    fun chapterTitle(chapter: String) = text("chapter.$chapter")
     fun title(lesson: Lesson) = text("${lesson.id}.title")
     fun about(lesson: Lesson) = text("${lesson.id}.about")
     fun task(lesson: Lesson, step: Step) = text("${lesson.id}.${step.id}.task")
@@ -72,7 +74,7 @@ private fun LessonCatalog.validate() {
         seen += lesson.id
         check(lesson.steps.isNotEmpty()) { "${lesson.id} has no steps" }
         check(lesson.steps.distinctBy { it.id }.size == lesson.steps.size) { "${lesson.id} repeats a step id" }
-        title(lesson); about(lesson)
+        title(lesson); about(lesson); chapterTitle(lesson.chapter)
         var bench: Bench? = null
         for (step in lesson.steps) {
             val where = "${lesson.id}.${step.id}"
@@ -95,7 +97,12 @@ private fun LessonCatalog.validate() {
             check(step.turnable.isNotEmpty() || step.movable.isNotEmpty()) { "$where gives nothing to change" }
             when (objective) {
                 is Objective.Receives -> check(part(objective.receiver) is Receiver) { "$where: not a receiver" }
-                is Objective.Incidence -> check(part(objective.component) is PlaneMirror) { "$where: not a mirror" }
+                is Objective.Incidence -> check(part(objective.component).let { it is PlaneMirror || it is TransparentComponent }) {
+                    "$where: not a mirror or a transparent part"
+                }
+                is Objective.TotalReflection -> check(part(objective.component) is TransparentComponent) {
+                    "$where: not a transparent part"
+                }
             }
         }
     }

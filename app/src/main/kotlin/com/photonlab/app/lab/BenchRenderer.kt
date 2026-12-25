@@ -2,6 +2,7 @@ package com.photonlab.app.lab
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -9,6 +10,7 @@ import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.unit.dp
@@ -72,8 +74,7 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         // Light goes under the parts, so a beam's bloom stops at whatever the beam hits.
         frame.light?.let { drawBeams(it, p, frame.lightLevel) }
         for (part in parts) {
-            val arriving = frame.light?.segments?.find { it.hit?.kind == HitKind.Detected && it.hit?.componentId == part.id }
-            drawPart(part, p.toScreen(part.pose.position), scale, arriving?.let { spectralColour(it.wavelength) })
+            drawPart(part, p.toScreen(part.pose.position), scale, frame.light?.let { arrivingAt(part, it) })
         }
         frame.light?.let { light ->
             drawSpots(light, p, frame.lightLevel)
@@ -149,10 +150,19 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         )
     }
 
+    /** The colour in a receiver's opening: that of the strongest beam entering it, dimmed to match. */
+    private fun arrivingAt(part: OpticalComponent, light: TraceResult): Color? {
+        val beam = light.segments.filter { it.hit?.kind == HitKind.Detected && it.hit?.componentId == part.id }
+            .maxByOrNull { it.power } ?: return null
+        return lerp(Color.Black, spectralColour(beam.wavelength), strength(beam, light.segments.maxOf { it.power }))
+    }
+
     private fun DrawScope.drawBeams(light: TraceResult, p: Projection, level: Float) {
         val brightest = light.segments.maxOfOrNull { it.power } ?: return
         for (s in light.segments) {
-            glowingLine(spectralColour(s.wavelength), p.toScreen(s.start), p.toScreen(s.end), strength(s, brightest) * level)
+            val seen = strength(s, brightest)
+            if (seen < FAINTEST) continue
+            glowingLine(spectralColour(s.wavelength), p.toScreen(s.start), p.toScreen(s.end), seen * level)
         }
     }
 
@@ -164,30 +174,47 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
             val hue = spectralColour(s.wavelength)
             val at = p.toScreen(hit.point)
             val seen = strength(s, brightest) * level
+            if (seen < FAINTEST) continue
             when (hit.kind) {
                 HitKind.Reflected -> glowingSpot(hue, at, 14.dp, 0.55f * seen)
+                // A polished surface scatters very little.
+                HitKind.Refracted, HitKind.TotallyReflected -> glowingSpot(hue, at, 9.dp, 0.3f * seen)
                 HitKind.Absorbed -> glowingSpot(hue, at, 20.dp, 0.75f * seen)
                 HitKind.Detected -> glowingSpot(hue, at, 44.dp, 0.6f * seen)
             }
-            if (hit.kind != HitKind.Reflected) glowingSpot(Color.White, at, 5.dp, 0.8f * seen)
+            if (hit.kind == HitKind.Absorbed || hit.kind == HitKind.Detected) glowingSpot(Color.White, at, 5.dp, 0.8f * seen)
         }
     }
 
     /** How brightly to draw a beam. Square root, so that ones a hundred times weaker can still be seen. */
-    private fun strength(s: RaySegment, brightest: Double) = sqrt(s.power / brightest).toFloat().coerceIn(0.08f, 1f)
+    private fun strength(s: RaySegment, brightest: Double) = sqrt(s.power / brightest).toFloat()
 
-    /** The surface normal, and optionally both measured angles, at the first few reflections. */
+    /**
+     * The surface normal, and optionally the measured angles, where the first few strong beams meet a
+     * mirror or a boundary. The faint reflections inside glass are left out, or they would bury the rest.
+     */
     private fun DrawScope.drawNormals(light: TraceResult, p: Projection, withAngles: Boolean) {
-        for (s in light.segments.filter { it.hit?.kind == HitKind.Reflected }.take(MAX_ANGLES)) {
+        val labels = mutableListOf<Rect>()
+        val brightest = light.segments.maxOfOrNull { it.power } ?: return
+        val strong = light.segments.filter { it.power >= brightest * STRONG }
+        for (s in strong.filter { it.hit?.outgoing != null || it.hit?.refracted != null }.take(MAX_ANGLES)) {
             val hit = s.hit ?: continue
-            val outgoing = hit.outgoing ?: continue
             val at = p.toScreen(hit.point)
             fun along(angle: Double, dp: Float) = at + Offset(cos(angle).toFloat(), -sin(angle).toFloat()) * dp.dp.toPx()
             val normal = hit.normal.angle
             // Separate strokes: a dash path effect came out solid on some GPUs.
             for (i in 0 until 8) drawLine(LabColours.Text, along(normal, i * 9f), along(normal, i * 9f + 5f), 1.dp.toPx())
-            if (withAngles) for ((ray, size) in listOf(-s.direction to hit.incidenceAngle, outgoing to hit.reflectionAngle!!)) {
-                val turn = atan2(hit.normal cross ray, hit.normal dot ray)
+            if (hit.refracted != null) {
+                for (i in 0 until 8) drawLine(LabColours.Text, along(normal, -i * 9f), along(normal, -i * 9f - 5f), 1.dp.toPx())
+            }
+            // Light going straight through has nothing to measure.
+            if (!withAngles || (hit.refracted != null && hit.incidenceAngle < 1e-3)) continue
+            // The other angle worth reading: across the boundary if light gets through, else back from it.
+            val other = hit.refracted?.let { Triple(-hit.normal, it, hit.refractionAngle!!) }
+                ?: Triple(hit.normal, hit.outgoing!!, hit.reflectionAngle!!)
+            for ((axis, ray, size) in listOf(Triple(hit.normal, -s.direction, hit.incidenceAngle), other)) {
+                val normal = axis.angle
+                val turn = atan2(axis cross ray, axis dot ray)
                 val radius = 28.dp.toPx()
                 drawArc(
                     LabColours.Text, -Angles.toDegrees(normal).toFloat(), -Angles.toDegrees(turn).toFloat(), useCenter = true,
@@ -204,7 +231,7 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
                 )
                 // Keep the two labels apart when the angles are small.
                 val side = if (turn < 0) -1 else 1
-                drawLabel(degrees(size), along(normal + side * maxOf(abs(turn) / 2, 0.42), 56f))
+                drawLabel(degrees(size), along(normal + side * maxOf(abs(turn) / 2, 0.42), 56f), labels)
             }
         }
     }
@@ -212,18 +239,22 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
     private fun DrawScope.drawReadings(light: TraceResult, frame: BenchFrame) {
         for (receiver in frame.bench.components.filterIsInstance<Receiver>()) {
             val power = light.received[receiver.id] ?: continue
-            if (power <= 0.0) continue
+            if (power < READABLE_WATTS) continue
             val f = receiver.pose.forward
             val back = frame.projection.toScreen(receiver.pose.toBench(Vec2(-Receiver.DEPTH, 0.0)))
             drawLabel(milliwatts(power), back + Offset((-f.x * 34).dp.toPx(), (f.y * 16).dp.toPx()))
         }
     }
 
-    private fun DrawScope.drawLabel(label: String, centre: Offset) {
+    /** Left out if it would cover one of the labels [before] it; zooming in makes room. */
+    private fun DrawScope.drawLabel(label: String, centre: Offset, before: MutableList<Rect> = mutableListOf()) {
         val layout = text.measure(label, Readout.copy(color = LabColours.Text, fontSize = 13.sp, lineHeight = 16.sp))
         val size = Size(layout.size.width.toFloat(), layout.size.height.toFloat())
         val topLeft = centre - Offset(size.width / 2, size.height / 2)
         val pad = 3.dp.toPx()
+        val area = Rect(topLeft, size).inflate(pad)
+        if (before.any(area::overlaps)) return
+        before += area
         drawRoundRect(
             LabColours.Ground.copy(alpha = 0.75f), topLeft - Offset(pad, 0f),
             Size(size.width + 2 * pad, size.height), CornerRadius(pad),
@@ -233,5 +264,14 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
 
     private companion object {
         const val MAX_ANGLES = 6
+
+        /** Beams weaker than this aren't drawn: about 1/2500 of the brightest one's power. */
+        const val FAINTEST = 0.02f
+
+        /** The fraction of the brightest beam's power from which a beam gets its angles drawn. */
+        const val STRONG = 0.1
+
+        /** Less than this would be shown as zero. */
+        const val READABLE_WATTS = 5e-6
     }
 }

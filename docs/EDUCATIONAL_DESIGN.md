@@ -33,6 +33,17 @@ Idealised behaviour is labelled in the app. The laboratory never draws a beam th
 | Measure the angles | angle of reflection = angle of incidence | normal and angles |
 | Predict | setting a mirror before seeing the light | none until the light is on |
 
+## The refraction chapter
+
+| Lesson | Teaches | Help on the bench |
+|---|---|---|
+| Into glass | light bends because it slows down | none, then normal |
+| How much it bends | refractive index; Snell's law named, not required | normal and angles |
+| Trapped light | critical angle and total internal reflection | normal and angles |
+| A mirror made of glass | predicting with the critical angle | none until the light is on |
+
+Numbers quoted in the text are checked against the engine by a test.
+
 ## How answers count
 
 - Only `ask` and `predict` steps count, each towards one competency. Progress shows those right first time.

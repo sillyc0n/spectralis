@@ -24,6 +24,11 @@ fun DrawScope.glowingLine(hue: Color, from: Offset, to: Offset, strength: Float,
     val along = to - from
     val length = along.getDistance()
     if (length < 0.5f) return
+    if (strength < 0.12f) {
+        // A bloom this faint can't be seen, and glass makes many faint beams.
+        drawLine(hue, from, to, 1.5.dp.toPx(), alpha = strength * 1.5f, blendMode = BlendMode.Plus)
+        return
+    }
     val radius = spread.toPx()
     val across = Offset(-along.y, along.x) / length * radius
     val stops = FALLOFF.reversed().map { (t, a) -> (1 - t) / 2 to hue.copy(alpha = a * 0.42f * strength) } +

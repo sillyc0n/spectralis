@@ -5,11 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.photonlab.learning.Overlay
 import com.photonlab.optics.Angles
 import com.photonlab.optics.Bench
+import com.photonlab.optics.GlassBlock
 import com.photonlab.optics.LaserSource
 import com.photonlab.optics.Obstacle
 import com.photonlab.optics.OpticalComponent
 import com.photonlab.optics.PlaneMirror
 import com.photonlab.optics.Pose
+import com.photonlab.optics.Prism
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.Vec2
 import com.photonlab.storage.ExperimentRepository
@@ -31,7 +33,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-enum class PartKind { Laser, Mirror, Receiver, Block }
+enum class PartKind { Laser, Mirror, Receiver, Block, ClearBlock, Prism }
 
 val OpticalComponent.kind: PartKind
     get() = when (this) {
@@ -39,6 +41,8 @@ val OpticalComponent.kind: PartKind
         is PlaneMirror -> PartKind.Mirror
         is Receiver -> PartKind.Receiver
         is Obstacle -> PartKind.Block
+        is GlassBlock -> PartKind.ClearBlock
+        is Prism -> PartKind.Prism
     }
 
 /** A part with its default properties, facing right at the bench centre. */
@@ -49,6 +53,8 @@ fun newPart(kind: PartKind, id: String): OpticalComponent {
         PartKind.Mirror -> PlaneMirror(id, pose)
         PartKind.Receiver -> Receiver(id, pose)
         PartKind.Block -> Obstacle(id, pose)
+        PartKind.ClearBlock -> GlassBlock(id, pose)
+        PartKind.Prism -> Prism(id, pose)
     }
 }
 

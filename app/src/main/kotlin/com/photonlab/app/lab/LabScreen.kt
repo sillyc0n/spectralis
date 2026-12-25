@@ -21,6 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Slider
@@ -66,12 +67,16 @@ import com.photonlab.app.ui.degrees
 import com.photonlab.app.ui.spectralColour
 import com.photonlab.learning.Overlay
 import com.photonlab.optics.Bench
+import com.photonlab.optics.GlassBlock
 import com.photonlab.optics.LaserSource
+import com.photonlab.optics.Material
 import com.photonlab.optics.Obstacle
 import com.photonlab.optics.OpticalComponent
 import com.photonlab.optics.PlaneMirror
+import com.photonlab.optics.Prism
 import com.photonlab.optics.Receiver
 import com.photonlab.optics.TraceResult
+import com.photonlab.optics.TransparentComponent
 import com.photonlab.optics.Wavelength
 import com.photonlab.optics.trace
 import kotlin.math.round
@@ -82,6 +87,16 @@ val PartKind.label: Int
         PartKind.Mirror -> R.string.mirror
         PartKind.Receiver -> R.string.receiver
         PartKind.Block -> R.string.block
+        PartKind.ClearBlock -> R.string.clear_block
+        PartKind.Prism -> R.string.prism
+    }
+
+private val Material.label: Int
+    @StringRes get() = when (this) {
+        Material.Water -> R.string.water
+        Material.Acrylic -> R.string.acrylic
+        Material.Glass -> R.string.glass
+        Material.Diamond -> R.string.diamond
     }
 
 @Composable
@@ -228,7 +243,8 @@ private fun AddButton(model: LabViewModel) = Box {
 @Composable
 private fun PartIcon(kind: PartKind) = Canvas(Modifier.size(width = 44.dp, height = 36.dp)) {
     val part = newPart(kind, "icon")
-    val scale = 440.dp.toPx()
+    val tall = part.housing.vertices.let { v -> v.maxOf { it.y } - v.minOf { it.y } }.toFloat()
+    val scale = minOf(440.dp.toPx(), size.height * 0.9f / tall)
     val middle = part.housing.vertices.map { it.x }.average().toFloat()
     drawPart(part, center - Offset(middle * scale, 0f), scale)
 }
@@ -246,6 +262,7 @@ private fun SelectionBar(part: OpticalComponent, model: LabViewModel) = Column(
         )
         TextButton({ model.remove(part.id) }) { Text(stringResource(R.string.remove)) }
     }
+    if (part is TransparentComponent) MaterialPicker(part, model)
     when (part) {
         is LaserSource -> {
             val nm = part.wavelength.nanometres
@@ -256,7 +273,28 @@ private fun SelectionBar(part: OpticalComponent, model: LabViewModel) = Column(
         is PlaneMirror -> SizeSlider(part.length, 20f..150f) { model.change(part.copy(length = it)) }
         is Receiver -> SizeSlider(part.aperture, 5f..75f) { model.change(part.copy(aperture = it)) }
         is Obstacle -> SizeSlider(part.width, 10f..150f) { model.change(part.copy(width = it, height = it)) }
+        is GlassBlock -> SizeSlider(part.width, 20f..150f) {
+            model.change(part.copy(width = it, height = it * part.height / part.width))
+        }
+        is Prism -> SizeSlider(part.side, 30f..150f) { model.change(part.copy(side = it)) }
     }
+}
+
+@Composable
+private fun MaterialPicker(part: TransparentComponent, model: LabViewModel) = Column {
+    Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+        Material.entries.forEach { material ->
+            FilterChip(
+                part.material == material,
+                { model.change(part.withMaterial(material)) },
+                { Text(stringResource(material.label)) },
+            )
+        }
+    }
+    Text(
+        stringResource(R.string.refractive_index, part.material.refractiveIndex(Wavelength.ofNanometres(589.0))),
+        color = LabColours.Quiet,
+    )
 }
 
 @Composable
@@ -314,6 +352,7 @@ private fun TraceData(light: TraceResult?, modifier: Modifier) = Column(
                     add("  ${hit.kind} at ${hit.componentId}")
                     add("  in  %.9f°".format(Math.toDegrees(hit.incidenceAngle)))
                     hit.reflectionAngle?.let { add("  out %.9f°".format(Math.toDegrees(it))) }
+                    hit.refractionAngle?.let { add("  through %.9f°".format(Math.toDegrees(it))) }
                 }
             }
         }

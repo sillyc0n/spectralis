@@ -48,3 +48,9 @@ that ship.
 locked until the player goes back into the dark.
 
 **16. Database version 2** adds progress by automatic migration; a device test starts from a real version 1 file.
+
+**17. Every boundary splits the ray.** Showing the faint reflections is honest and lets all power be accounted for.
+Beams below 1/2500 of the brightest one's power are traced but not drawn.
+
+**18. The medium is found by position, not by counting entries and exits.** Counting breaks when parts touch,
+overlap, or contain the laser.

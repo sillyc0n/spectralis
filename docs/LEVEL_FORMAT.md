@@ -26,6 +26,11 @@ Rules:
 - Any change to the shape raises `VERSION` and adds a migration from the previous one.
 - `SceneCodecTest` keeps a literal file for every released version.
 
+### Scene version 2
+
+Adds `glassBlock` (`material`, `width`, `height`) and `prism` (`material`, `side`, `apexAngle`). Materials are `water`,
+`acrylic`, `glass` and `diamond`. Version 1 files are still read; new files are written as version 2.
+
 ## Lesson, version 1 (implemented)
 
 Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<id>.json` holds a lesson, and
@@ -53,7 +58,9 @@ Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<
 
 - Without a `scene`, a step keeps the bench from the step before.
 - `turnable` and `movable` list what may be touched. `overlay` is `none`, `normal` or `angles`.
-- Objectives: `receives` (receiver, watts) and `incidence` (mirror, degrees, tolerance).
+- Objectives: `receives` (receiver, watts), `incidence` (mirror or transparent part, degrees, tolerance) and
+  `totalReflection` (transparent part, largest angle that counts).
+- Each chapter needs a `chapter.<chapter>` text.
 - Text keys follow from the ids: `<lesson>.title`, `.about`, and `<lesson>.<step>.task`, `.done`, `.hint`, `.missed`
   (predict), `.option.0`…
 

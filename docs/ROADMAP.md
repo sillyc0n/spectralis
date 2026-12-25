@@ -4,7 +4,7 @@
   - [x] Installs and launches on a physical device (Xiaomi, Android 14)
 - [x] **M2 First simulation:** ray tracer, reflection, beams, receiver readings, angle overlay; turn a mirror to hit a target
 - [x] **M3 First lessons:** `:learning` module, lesson format, five reflection lessons, saved progress
-- [ ] **M4 Refraction:** transparent blocks, Snell, Fresnel, total internal reflection
+- [x] **M4 Refraction:** transparent blocks and prisms, Snell, Fresnel, total internal reflection, four lessons
 - [ ] **M5 Dispersion:** Sellmeier glasses, prism
 - [ ] **M6 Campaign:** chapters, progress, hints, assessment
 - [ ] **M7 Engineering projects**
@@ -16,7 +16,8 @@
   waves bring in M8.
 - Moving a part by drag has no equivalent for screen readers; turning does. *Straight lines* needs it.
 - Lessons are in English only. Diffuse reflection and curved mirrors, from the brief's chapter 2, are not covered.
-- Drawing is slow on the Android 9 emulator (about 60 ms a frame). A real phone looked fine in a short sample.
+- On a real phone (debug build, Milestone 3) about 11% of frames were late. The emulators show none, so the cause
+  isn't known yet.
 
 ## Open questions
 
