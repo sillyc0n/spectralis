@@ -69,6 +69,7 @@ import com.spectralis.learning.WaveProject
 import com.spectralis.learning.WaveRequirement
 import com.spectralis.learning.isMetWith
 import com.spectralis.learning.prismEffect
+import com.spectralis.optics.Angles
 import com.spectralis.storage.Progress
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
@@ -234,7 +235,8 @@ private fun RequirementRow(name: String, requirement: Requirement, value: Double
     fun shown(value: Double, roundUp: Boolean = false) = when (requirement.quantity) {
         Quantity.Power -> milliwatts(value)
         Quantity.Share -> percent(value, roundUp)
-        Quantity.Length -> "%.0f mm".format(value * 1000)
+        Quantity.Length -> "%.0f mm".format(if (least != null && most != null) value * 1000 else away(value * 1000, roundUp))
+        Quantity.Angle -> "%.1f°".format(away(Angles.toDegrees(value) * 10, roundUp) / 10)
     }
     val goal = when {
         least != null && most != null -> stringResource(R.string.between, shown(least), shown(most))
@@ -263,7 +265,6 @@ private fun RequirementRow(name: String, requirement: Requirement, value: Double
 }
 
 /** Rounded away from the goal, so that a value just short of it never reads as if it had reached it. */
-private fun percent(share: Double, up: Boolean): String {
-    val exact = share * 100
-    return "%.0f%%".format(if (up) ceil(exact - 1e-9) else floor(exact + 1e-9))
-}
+private fun percent(share: Double, up: Boolean) = "%.0f%%".format(away(share * 100, up))
+
+private fun away(exact: Double, up: Boolean) = if (up) ceil(exact - 1e-9) else floor(exact + 1e-9)

@@ -51,4 +51,6 @@ private val ProjectPart.kind: PartKind
         ProjectPart.DarkBlock -> PartKind.Block
         ProjectPart.ClearBlock -> PartKind.ClearBlock
         ProjectPart.Prism -> PartKind.Prism
+        ProjectPart.Lens -> PartKind.Lens
+        ProjectPart.DivergingLens -> PartKind.DivergingLens
     }

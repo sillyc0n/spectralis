@@ -422,6 +422,229 @@
       ]
     },
     {
+      "type": "rays",
+      "id": "keyhole",
+      "scene": {
+        "schemaVersion": 4,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "rayBox",
+            "id": "rays",
+            "x": -0.225,
+            "y": 0,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001,
+            "count": 5,
+            "width": 0.05
+          },
+          {
+            "type": "obstacle",
+            "id": "upper-wall",
+            "x": 0.05,
+            "y": 0.149,
+            "rotation": 0.0,
+            "width": 0.03,
+            "height": 0.29
+          },
+          {
+            "type": "obstacle",
+            "id": "lower-wall",
+            "x": 0.05,
+            "y": -0.149,
+            "rotation": 0.0,
+            "width": 0.03,
+            "height": 0.29
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.225,
+            "y": 0,
+            "rotation": 3.1415926536,
+            "aperture": 0.045
+          }
+        ]
+      },
+      "parts": {
+        "lens": 1
+      },
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.00085
+        }
+      ]
+    },
+    {
+      "type": "rays",
+      "id": "searchlight",
+      "scene": {
+        "schemaVersion": 4,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "pointLamp",
+            "id": "lamp",
+            "x": -0.225,
+            "y": 0,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001,
+            "count": 7,
+            "spread": 0.3490658504
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.225,
+            "y": 0,
+            "rotation": 3.1415926536,
+            "aperture": 0.09
+          }
+        ]
+      },
+      "parts": {
+        "lens": 1
+      },
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.00085
+        },
+        {
+          "type": "beamWidth",
+          "receiver": "receiver",
+          "atLeastMillimetres": 55
+        },
+        {
+          "type": "divergence",
+          "receiver": "receiver",
+          "atMostDegrees": 2
+        }
+      ]
+    },
+    {
+      "type": "rays",
+      "id": "wider-beam",
+      "scene": {
+        "schemaVersion": 4,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "rayBox",
+            "id": "rays",
+            "x": -0.225,
+            "y": 0,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001,
+            "count": 5,
+            "width": 0.02
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.225,
+            "y": 0,
+            "rotation": 3.1415926536,
+            "aperture": 0.09
+          }
+        ]
+      },
+      "parts": {
+        "lens": 1,
+        "divergingLens": 1
+      },
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "receiver",
+          "atLeast": 0.0008
+        },
+        {
+          "type": "beamWidth",
+          "receiver": "receiver",
+          "atLeastMillimetres": 45
+        },
+        {
+          "type": "divergence",
+          "receiver": "receiver",
+          "atMostDegrees": 2
+        }
+      ]
+    },
+    {
+      "type": "rays",
+      "id": "camera",
+      "scene": {
+        "schemaVersion": 4,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "pointLamp",
+            "id": "red",
+            "x": -0.25,
+            "y": 0.025,
+            "rotation": 6.1994095031,
+            "vacuumWavelength": 6.2e-07,
+            "power": 0.001,
+            "count": 5,
+            "spread": 0.2094395102
+          },
+          {
+            "type": "pointLamp",
+            "id": "green",
+            "x": -0.25,
+            "y": -0.025,
+            "rotation": 0.0837758041,
+            "vacuumWavelength": 5.3e-07,
+            "power": 0.001,
+            "count": 5,
+            "spread": 0.2094395102
+          },
+          {
+            "type": "receiver",
+            "id": "lower",
+            "x": 0.2,
+            "y": -0.0125,
+            "rotation": 3.1415926536,
+            "aperture": 0.01
+          },
+          {
+            "type": "receiver",
+            "id": "upper",
+            "x": 0.2,
+            "y": 0.0125,
+            "rotation": 3.1415926536,
+            "aperture": 0.01
+          }
+        ]
+      },
+      "parts": {
+        "lens": 1
+      },
+      "requirements": [
+        {
+          "type": "power",
+          "receiver": "upper",
+          "atLeast": 0.00085
+        },
+        {
+          "type": "power",
+          "receiver": "lower",
+          "atLeast": 0.00085
+        }
+      ]
+    },
+    {
       "type": "waves",
       "id": "protect-the-sensor",
       "waves": {
@@ -503,6 +726,32 @@
           "type": "lineHalfWidth",
           "nanometres": 600.0,
           "atMostMillimetres": 55.0
+        }
+      ]
+    },
+    {
+      "type": "waves",
+      "id": "dark-edge",
+      "waves": {
+        "nanometres": 500.0,
+        "slits": 1,
+        "widthMicrometres": 1.0,
+        "spacingMicrometres": 4.0
+      },
+      "controls": [
+        "colour",
+        "width"
+      ],
+      "requirements": [
+        {
+          "type": "brightness",
+          "atMillimetres": 100.0,
+          "atLeast": 0.8
+        },
+        {
+          "type": "brightness",
+          "atMillimetres": 400.0,
+          "atMost": 0.02
         }
       ]
     }

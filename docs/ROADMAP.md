@@ -9,6 +9,7 @@
 - [x] **M6 Campaign:** chapters, review questions, hints that adapt, mastery
 - [x] **M7 Engineering projects:** specifications, limited parts, live measurement, saved designs
   - [x] Seven more, eleven in all: four on the ray bench and the first three on the wave bench
+  - [x] Five more, sixteen in all: four with lenses and one with a single slit
 - [x] **M8 Wave optics:** `:waves` module, wave bench, interference, diffraction and gratings, four lessons
 - [x] **M9 Lenses and images:** curved surfaces, lenses, ray boxes, point lamps, focal points, four lessons
 

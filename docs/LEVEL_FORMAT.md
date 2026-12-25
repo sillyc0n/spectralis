@@ -100,13 +100,16 @@ scene. Its texts use `review` as the lesson id. **Never change a question's id:*
 | `type` | `rays` or `waves` |
 | `id` | Never change it: saved designs and progress refer to it |
 | `scene` | A scene as above. Everything in it is fixed equipment |
-| `parts` | How many of each the player may add: `mirror`, `darkBlock`, `clearBlock`, `prism` |
+| `parts` | How many of each the player may add: `mirror`, `darkBlock`, `clearBlock`, `prism`, `lens`, `divergingLens` |
 | `mirrorReflectance` | The share of light the supplied mirrors reflect; 1 if left out |
 | `prismDegrees` | How a supplied prism is turned when it is added; 0 if left out |
 | `requirements` | All must be met at once |
 
 A requirement is `{ "type": "power", "receiver", "atLeast", "atMost"? }` in watts, or `{ "type": "purity", "receiver",
 "fromNanometres", "toNanometres", "atLeast" }`, the share of the arriving power within those wavelengths.
+`beamWidth` (`atLeastMillimetres`, `atMostMillimetres`) is the distance from the first to the last ray on the receiver, and
+`divergence` (`atMostDegrees`) the largest angle between two of them. Both leave out rays with less than a fifth of the
+power of the strongest.
 
 A project of type `waves` has `waves` and `controls`, as in a lesson step, instead of `scene`, `parts` and
 `mirrorReflectance`. Its requirements are `brightness` (`atMillimetres`) and `lineBrightness` (`order`), both compared

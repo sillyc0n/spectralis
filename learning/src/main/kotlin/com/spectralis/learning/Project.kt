@@ -1,12 +1,16 @@
 package com.spectralis.learning
 
+import com.spectralis.optics.Angles
 import com.spectralis.optics.Bench
 import com.spectralis.optics.HitKind
+import com.spectralis.optics.RaySegment
 import com.spectralis.optics.TraceResult
 import com.spectralis.optics.Wavelength
 import com.spectralis.waves.WaveSetup
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlin.math.abs
+import kotlin.math.atan2
 
 /** Parts a project can hand out. */
 @Serializable
@@ -15,10 +19,12 @@ enum class ProjectPart {
     @SerialName("darkBlock") DarkBlock,
     @SerialName("clearBlock") ClearBlock,
     @SerialName("prism") Prism,
+    @SerialName("lens") Lens,
+    @SerialName("divergingLens") DivergingLens,
 }
 
-/** What is measured, and so how it is shown: watts, a share from 0 to 1, or metres. */
-enum class Quantity { Power, Share, Length }
+/** What is measured, and so how it is shown: watts, a share from 0 to 1, metres, or radians. */
+enum class Quantity { Power, Share, Length, Angle }
 
 /** What a design has to achieve. It reads what the simulation found and never works out any optics. */
 sealed interface Requirement {
@@ -35,7 +41,9 @@ sealed interface Requirement {
 @Serializable
 sealed interface RayRequirement : Requirement {
     val receiver: String
-    fun measure(light: TraceResult): Double
+
+    /** Null if there is nothing to measure, such as the width of a beam that doesn't arrive. */
+    fun measure(light: TraceResult): Double?
 
     @Serializable
     @SerialName("power")
@@ -63,6 +71,41 @@ sealed interface RayRequirement : Requirement {
             return arriving.filter { it.wavelength.nanometres in fromNanometres - 0.01..toNanometres + 0.01 }.sumOf { it.power } / total
         }
     }
+
+    /** From the first to the last ray, along the opening. */
+    @Serializable
+    @SerialName("beamWidth")
+    data class BeamWidth(
+        override val receiver: String, val atLeastMillimetres: Double? = null, val atMostMillimetres: Double? = null,
+    ) : RayRequirement {
+        override val quantity get() = Quantity.Length
+        override val least get() = atLeastMillimetres?.div(1000)
+        override val most get() = atMostMillimetres?.div(1000)
+        override fun measure(light: TraceResult): Double? {
+            val points = light.mainRays(receiver).mapNotNull { it.hit?.point }
+            return points.maxOfOrNull { a -> points.maxOf(a::distanceTo) }
+        }
+    }
+
+    /** The largest angle between two rays: 0 if all are parallel. */
+    @Serializable
+    @SerialName("divergence")
+    data class Divergence(override val receiver: String, val atMostDegrees: Double) : RayRequirement {
+        override val quantity get() = Quantity.Angle
+        override val least get() = null
+        override val most get() = Angles.toRadians(atMostDegrees)
+        override fun measure(light: TraceResult): Double? {
+            val rays = light.mainRays(receiver).map { it.direction }
+            return rays.maxOfOrNull { a -> rays.maxOf { b -> abs(atan2(a cross b, a dot b)) } }
+        }
+    }
+}
+
+/** The rays that [receiver] gets, without the faint ones that were reflected on the way. */
+private fun TraceResult.mainRays(receiver: String): List<RaySegment> {
+    val arriving = segments.filter { it.hit?.kind == HitKind.Detected && it.hit?.componentId == receiver }
+    val strongest = arriving.maxOfOrNull { it.power } ?: return emptyList()
+    return arriving.filter { it.power > strongest / 5 }
 }
 
 /** Measured on the far screen. Null where the setup has nothing of the kind, such as lines with a single slit. */
@@ -140,7 +183,7 @@ data class RayProject(
     val prismDegrees: Double,
     override val requirements: List<RayRequirement>,
 ) : Project {
-    fun measure(light: TraceResult): List<Double> = requirements.map { it.measure(light) }
+    fun measure(light: TraceResult): List<Double?> = requirements.map { it.measure(light) }
     fun isMet(light: TraceResult) = isMetWith(measure(light))
 }
 

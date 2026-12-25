@@ -35,7 +35,7 @@
     <string name="lens">Lens</string>
     <string name="diverging_lens">Diverging lens</string>
     <string name="curve">Radius</string>
-    <string name="focal_length">Focal length %1$.0f mm for yellow light</string>
+    <string name="index_and_focal_length">Index %1$.2f, focal length %2$.0f mm (yellow)</string>
     <string name="slide_part">Slide: %1$s</string>
     <string name="slide_left">Slide left</string>
     <string name="slide_right">Slide right</string>

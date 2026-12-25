@@ -26,6 +26,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -149,11 +151,11 @@ fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: Task
                     Column(Modifier.padding(top = 64.dp, start = 12.dp, end = 12.dp, bottom = 8.dp)) {
                         task.status(bench, light)
                         DescribedBench(state, bench, light, model, Modifier.fillMaxWidth().weight(1f))
-                        Box(Modifier.fillMaxWidth().height(CONTROLS_HEIGHT)) {
+                        Box(Modifier.fillMaxWidth().height(model.rules.controlsHeight)) {
                             if (showData || state.selected != null) selection() else task.brief(light)
                         }
                     }
-                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = CONTROLS_HEIGHT + 16.dp)) {
+                    Box(Modifier.align(Alignment.BottomEnd).padding(end = 12.dp, bottom = model.rules.controlsHeight + 16.dp)) {
                         AddButton(model, bench)
                     }
                 } else {
@@ -190,8 +192,8 @@ fun LabScreen(model: LabViewModel, title: String, onBack: () -> Unit, task: Task
     }
 }
 
-/** Room for the largest set of controls, those of a clear part. */
-private val CONTROLS_HEIGHT = 184.dp
+/** Room for the largest set of controls among the parts supplied: a lens has one slider more. */
+private val BenchRules.controlsHeight get() = if (PartKind.Lens in kinds || PartKind.DivergingLens in kinds) 228.dp else 184.dp
 
 /** Everything that isn't needed all the time. */
 @Composable
@@ -341,8 +343,6 @@ private fun SelectionBar(part: OpticalComponent, model: LabViewModel) = Column(
             SizeSlider(part.width, 10f..100f) { model.change(part.copy(width = it)) }
         }
         is Lens -> {
-            // Measured from the middle of the lens, which is what a player can see.
-            Text(stringResource(R.string.focal_length, part.focus(Wavelength.ofNanometres(589.0)) * 1000), color = LabColours.Quiet)
             val radius = abs(part.radius) * 1000
             PropertySlider(R.string.curve, stringResource(R.string.millimetres, radius), radius, 60f..400f, LabColours.Text) {
                 model.change(part.copy(radius = it / 1000 * if (part.radius > 0) 1 else -1))
@@ -371,9 +371,13 @@ private fun MaterialPicker(part: TransparentComponent, model: LabViewModel) = Co
             )
         }
     }
+    val yellow = Wavelength.ofNanometres(589.0)
+    val index = part.material.refractiveIndex(yellow)
     Text(
-        stringResource(R.string.refractive_index, part.material.refractiveIndex(Wavelength.ofNanometres(589.0))),
-        color = LabColours.Quiet,
+        // The focal length is measured from the middle of the lens, which is what a player can see.
+        if (part is Lens) stringResource(R.string.index_and_focal_length, index, part.focus(yellow) * 1000)
+        else stringResource(R.string.refractive_index, index),
+        color = LabColours.Quiet, style = if (part is Lens) MaterialTheme.typography.bodyMedium else LocalTextStyle.current,
     )
 }
 

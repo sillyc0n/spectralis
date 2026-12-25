@@ -112,9 +112,14 @@ and the bench measures the design all the time.
 | Watch the beam | Enough light for the monitor, not too much, and the plate shifts the main beam |
 | Two colours, two places | Spread, distance and purity: ordinary glass alone doesn't separate the colours enough |
 | Only green | A narrower gap is purer but passes less light |
+| Through the keyhole | The focus belongs in the gap, but a strong lens spreads the light too much behind it |
+| Searchlight | A lamp at the focus gives parallel light; a weaker, more distant lens gives a wider beam |
+| A wider beam | Two lenses with one shared focus |
+| Build a camera | The size of the picture sets the place of the lens, and that sets its focal length |
 | Protect the sensor | Darkness and light 100 mm apart fix the distance between the slits |
 | Cancel a line | The width of the slits against their distance |
 | Tell colours apart | Closer slits spread colours but blur the lines; more slits sharpen them |
+| Even light, dark edge | Width and colour of one slit: a wide, even band also ends further out |
 
 - The light stays on and nothing is ever "wrong". Hints come one at a time: first a nudge, then the settings of one
   design that works, so nobody stays stuck. They stay open, and in reach while a part is selected.

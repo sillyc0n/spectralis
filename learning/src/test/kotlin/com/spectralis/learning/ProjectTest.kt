@@ -4,12 +4,16 @@ import com.spectralis.optics.Angles
 import com.spectralis.optics.Bench
 import com.spectralis.optics.GlassBlock
 import com.spectralis.optics.HitKind
+import com.spectralis.optics.Lens
 import com.spectralis.optics.Material
 import com.spectralis.optics.Obstacle
 import com.spectralis.optics.OpticalComponent
 import com.spectralis.optics.PlaneMirror
+import com.spectralis.optics.PointLamp
 import com.spectralis.optics.Pose
 import com.spectralis.optics.Prism
+import com.spectralis.optics.RayBox
+import com.spectralis.optics.Receiver
 import com.spectralis.optics.Vec2
 import com.spectralis.optics.Wavelength
 import com.spectralis.optics.trace
@@ -27,6 +31,8 @@ class ProjectTest {
     private fun at(x: Double, y: Double, degrees: Double) = Pose(Vec2(x, y), Angles.toRadians(degrees))
     private fun mirror(id: String, x: Double, y: Double, degrees: Double) = PlaneMirror(id, at(x, y, degrees), reflectance = 0.95)
 
+    private fun lens(x: Double, mm: Int) = Lens("lens$x", at(x, 0.0, 0.0), radius = mm / 1000.0)
+
     /** One design that works for each project, using only what a finger can set: grid holes and whole degrees. */
     private val designs: Map<String, List<OpticalComponent>> = mapOf(
         "over-the-wall" to listOf(mirror("m1", -0.1, -0.15, 120.0), mirror("m2", 0.1, 0.2, 263.0)),
@@ -37,6 +43,10 @@ class ProjectTest {
             GlassBlock("g", at(0.0, 0.0, 135.0), Material.Diamond, width = 0.020, height = 0.020 * 100 / 60), mirror("m", 0.0, 0.2, 315.0),
         ),
         "sidestep" to listOf(GlassBlock("g", at(0.0, 0.0, 137.0), Material.Water, width = 0.110, height = 0.110 * 100 / 60)),
+        "keyhole" to listOf(lens(-0.175, 240)),
+        "searchlight" to listOf(lens(-0.05, 185)),
+        "wider-beam" to listOf(lens(-0.1, -100), lens(0.05, 252)),
+        "camera" to listOf(lens(0.05, 112)),
         "light-pipe" to listOf(mirror("m", -0.25, 0.0, 331.0)),
         "only-green" to listOf(
             Prism("p", at(0.0, 0.175, 55.0), Material.Flint, side = 0.100),
@@ -45,7 +55,7 @@ class ProjectTest {
     )
 
     private fun RayProject.with(parts: List<OpticalComponent>) = trace(Bench(components = scene.components + parts))
-    private fun RayProject.report(parts: List<OpticalComponent>) = measure(with(parts))
+    private fun RayProject.report(parts: List<OpticalComponent>) = measure(with(parts)).map { it ?: Double.NaN }
 
     @Test fun `every project has a design that meets it with the parts supplied`() {
         assertEquals(designs.keys, projects.keys)
@@ -56,7 +66,7 @@ class ProjectTest {
             for (part in design) {
                 assertEquals("on the grid", 0.0, part.pose.position.distanceTo(Bench.nearestHole(part.pose.position)), 1e-9)
             }
-            val used = design.groupingBy { if (it is PlaneMirror) ProjectPart.Mirror else if (it is Prism) ProjectPart.Prism else if (it is Obstacle) ProjectPart.DarkBlock else ProjectPart.ClearBlock }.eachCount()
+            val used = design.groupingBy { if (it is Lens) (if (it.radius > 0) ProjectPart.Lens else ProjectPart.DivergingLens) else if (it is PlaneMirror) ProjectPart.Mirror else if (it is Prism) ProjectPart.Prism else if (it is Obstacle) ProjectPart.DarkBlock else ProjectPart.ClearBlock }.eachCount()
             for ((kind, count) in used) assertTrue("$id $kind", count <= (project.parts[kind] ?: 0))
         }
     }
@@ -80,7 +90,8 @@ class ProjectTest {
         val catalog = LessonCatalog.load("en")
         for ((id, design) in designs) {
             val hint = catalog.hints(projects.getValue(id)).last()
-            for (part in design) if (part !is Obstacle) {
+            for (part in design) if (part is Lens) assertTrue("$id: $hint", "%.0f mm".format(kotlin.math.abs(part.radius) * 1000) in hint)
+            for (part in design) if (part !is Obstacle && part !is Lens) {
                 assertTrue("$id: $hint", "%.0f°".format(Angles.toDegrees(part.pose.rotation)) in hint.replace("glass at 0°", "0°"))
             }
             for (part in design) if (part is GlassBlock) assertTrue("$id: $hint", "%.0f mm".format(part.width * 1000) in hint)
@@ -88,13 +99,14 @@ class ProjectTest {
         val waves = mapOf(
             "protect-the-sensor" to WaveSetup(Wavelength.ofNanometres(550.0), 2, 1e-6, 3e-6),
             "cancel-a-line" to WaveSetup(Wavelength.ofNanometres(600.0), 2, 2e-6, 4e-6),
+            "dark-edge" to WaveSetup(Wavelength.ofNanometres(620.0), 1, 1.5e-6, 4e-6),
             "tell-colours-apart" to WaveSetup(Wavelength.ofNanometres(600.0), 5, 1e-6, 2.5e-6),
         )
         assertEquals(waveProjects.keys, waves.keys)
         for ((id, setup) in waves) {
             val project = waveProjects.getValue(id)
             assertTrue(id, project.isMet(setup) && project.accepts(setup))
-            assertTrue(id, "%.1f µm".format(java.util.Locale.ROOT, setup.spacing * 1e6) in catalog.hints(project).last())
+            assertTrue(id, "%.1f µm".format(java.util.Locale.ROOT, (if (setup.count == 1) setup.width else setup.spacing) * 1e6) in catalog.hints(project).last())
         }
     }
 
@@ -174,6 +186,46 @@ class ProjectTest {
         }
     }
 
+    /** Every place on the axis for a lens, except inside the equipment. */
+    private val places = (-7..7).map { it * Bench.HOLE_PITCH }
+
+    @Test fun `lens projects have several designs, and a lens as it comes is not one`() {
+        for (id in listOf("keyhole", "searchlight", "camera")) {
+            val project = projects.getValue(id)
+            fun works(x: Double, mm: Int) = project.isMet(project.with(listOf(lens(x, mm))))
+            assertFalse("$id as it comes", places.any { works(it, 150) })
+            val design = designs.getValue(id).single() as Lens
+            val mm = (design.radius * 1000).toInt()
+            for (by in -5..5) assertTrue("$id ${mm + by}", works(design.pose.position.x, mm + by))
+            val good = places.sumOf { x -> (60..400 step 5).count { works(x, it) } }
+            assertTrue("$id $good", good in 4..60)
+        }
+        val wider = projects.getValue("wider-beam")
+        for (by in -5..5) assertTrue("$by", wider.isMet(wider.with(listOf(lens(-0.1, -100), lens(0.05, 252 + by)))))
+        val alone = places.flatMap { x -> (60..400 step 5).flatMap { listOf(lens(x, it), lens(x, -it)) } }
+        assertFalse("one lens is not enough", alone.any { wider.isMet(wider.with(listOf(it))) })
+    }
+
+    @Test fun `the picture in the camera is upside down`() {
+        val project = projects.getValue("camera")
+        val light = project.with(designs.getValue(project.id))
+        fun main(lamp: String) = light.segments.filter { it.sourceId == lamp && it.hit?.kind == HitKind.Detected }.maxBy { it.power }.hit!!.componentId
+        assertEquals("upper" to "lower", main("green") to main("red"))
+    }
+
+    @Test fun `beam width and spread are measured on the main rays`() {
+        fun light(vararg parts: OpticalComponent) = trace(Bench(components = parts.toList() + Receiver("r", at(0.2, 0.0, 180.0), 0.09)))
+        val width = RayRequirement.BeamWidth("r", atLeastMillimetres = 1.0)
+        val spread = RayRequirement.Divergence("r", 2.0)
+        val parallel = light(RayBox("b", at(-0.2, 0.0, 0.0), width = 0.03))
+        assertEquals(0.03, width.measure(parallel)!!, 1e-12)
+        assertEquals(0.0, spread.measure(parallel)!!, 1e-12)
+        val fan = light(PointLamp("b", at(0.0, 0.0, 0.0), spread = Angles.toRadians(10.0)))
+        assertEquals(Angles.toRadians(10.0), spread.measure(fan)!!, 1e-12)
+        assertEquals(null, width.measure(light()))
+        assertEquals(null, spread.measure(light()))
+    }
+
     @Test fun `limits work both ways`() {
         val monitor = RayRequirement.Power("r", 0.05, 0.15)
         assertEquals(listOf(false, true, true, false), listOf(0.04, 0.05, 0.15, 0.16).map(monitor::isMet))
@@ -186,13 +238,14 @@ class ProjectTest {
         controls.fold(listOf(start)) { found, control -> found.flatMap(control::choices) }.distinct()
 
     @Test fun `every wave project has several designs but is far from trivial`() {
-        assertEquals(setOf("protect-the-sensor", "cancel-a-line", "tell-colours-apart"), waveProjects.keys)
+        assertEquals(setOf("protect-the-sensor", "cancel-a-line", "tell-colours-apart", "dark-edge"), waveProjects.keys)
         for ((id, project) in waveProjects) {
             assertFalse("$id is met at the start", project.isMet(project.start))
             val all = project.everything()
             val good = all.filter(project::isMet)
-            // Colour changes nothing in the specification of a project that offers it, so it doesn't count.
-            fun kinds(setups: List<WaveSetup>) = setups.distinctBy { listOf(it.count, it.width, it.spacing) }.size
+            // Where a specification names its own wavelengths, the colour of the light changes nothing, so it doesn't count.
+            val colourMatters = project.requirements.any { it is WaveRequirement.Brightness }
+            fun kinds(setups: List<WaveSetup>) = setups.distinctBy { listOf(it.count, it.width, it.spacing, if (colourMatters) it.wavelength else null) }.size
             assertTrue("$id: ${kinds(good)} of ${kinds(all)}", kinds(good) >= 3 && kinds(good) <= kinds(all) / 10)
             assertTrue(id, good.all(project::accepts))
         }

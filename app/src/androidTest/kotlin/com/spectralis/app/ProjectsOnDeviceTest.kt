@@ -44,13 +44,17 @@ class ProjectsOnDeviceTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
     private val app get() = rule.activity.application as SpectralisApplication
 
-    private class Part(val kind: PartKind, val x: Double, val y: Double, val degrees: Int, val mm: Int? = null, @param:StringRes val material: Int? = null)
+    private class Part(val kind: PartKind, val x: Double, val y: Double, val degrees: Int, val mm: Int? = null, @param:StringRes val material: Int? = null, val radius: Int? = null)
 
     private val designs = mapOf(
         "over-the-wall" to listOf(Part(PartKind.Mirror, -0.1, -0.15, 120), Part(PartKind.Mirror, 0.1, 0.2, 263)),
         "two-rooms" to listOf(Part(PartKind.ClearBlock, 0.0, 0.0, 135, 20, R.string.diamond), Part(PartKind.Mirror, 0.0, 0.2, 315)),
         "sidestep" to listOf(Part(PartKind.ClearBlock, 0.0, 0.0, 137, 110, R.string.water)),
         "without-a-mirror" to listOf(Part(PartKind.Prism, 0.0, -0.05, 0)),
+        "keyhole" to listOf(Part(PartKind.Lens, -0.175, 0.0, 0, radius = 240)),
+        "searchlight" to listOf(Part(PartKind.Lens, -0.05, 0.0, 0, radius = 185)),
+        "wider-beam" to listOf(Part(PartKind.DivergingLens, -0.1, 0.0, 0, radius = 100), Part(PartKind.Lens, 0.05, 0.0, 0, radius = 252)),
+        "camera" to listOf(Part(PartKind.Lens, 0.05, 0.0, 0, radius = 112)),
         "light-pipe" to listOf(Part(PartKind.Mirror, -0.25, 0.0, 331)),
         "watch-the-beam" to listOf(Part(PartKind.ClearBlock, 0.0, 0.0, 133, 25)),
         "two-colours" to listOf(Part(PartKind.Prism, 0.0, 0.175, 55, 100, R.string.flint)),
@@ -62,6 +66,7 @@ class ProjectsOnDeviceTest {
     private val waveDesigns: Map<String, List<Pair<WaveControl, (WaveSetup) -> Boolean>>> = mapOf(
         "protect-the-sensor" to listOf(WaveControl.Spacing to { it.spacing isAbout 3e-6 }),
         "cancel-a-line" to listOf(WaveControl.Width to { it.width isAbout 2e-6 }, WaveControl.Spacing to { it.spacing isAbout 4e-6 }),
+        "dark-edge" to listOf(WaveControl.Width to { it.width isAbout 1.5e-6 }, WaveControl.Colour to { it.wavelength.nanometres.roundToInt() == 620 }),
         "tell-colours-apart" to listOf(WaveControl.Slits to { it.count == 5 }, WaveControl.Spacing to { it.spacing isAbout 2.5e-6 }),
     )
 
@@ -85,6 +90,12 @@ class ProjectsOnDeviceTest {
     @Test fun protectTheSensor() = solve("protect-the-sensor")
     @Test fun cancelALine() = solve("cancel-a-line")
     @Test fun tellColoursApart() = solve("tell-colours-apart")
+
+    @Test fun throughTheKeyhole() = solve("keyhole")
+    @Test fun searchlight() = solve("searchlight")
+    @Test fun aWiderBeam() = solve("wider-beam")
+    @Test fun buildACamera() = solve("camera")
+    @Test fun evenLightDarkEdge() = solve("dark-edge")
 
     @Test fun noProjectIsLeftOut() = assertEquals(app.lessons.projects.map { it.id }.toSet(), designs.keys + waveDesigns.keys)
 
@@ -134,6 +145,9 @@ class ProjectsOnDeviceTest {
         part.mm?.let { mm ->
             rule.onNodeWithContentDescription(text(R.string.size)).performSemanticsAction(SemanticsActions.SetProgress) { it(mm.toFloat()) }
         }
+        part.radius?.let { mm ->
+            rule.onNodeWithContentDescription(text(R.string.curve)).performScrollTo().performSemanticsAction(SemanticsActions.SetProgress) { it(mm.toFloat()) }
+        }
         val bench = rule.onNodeWithContentDescription("Optical bench", substring = true)
         val turn = part.degrees - Angles.toDegrees(now()!!.pose.rotation).roundToInt()
         val label = text(if (turn > 0) R.string.turn_left else R.string.turn_right)
@@ -161,7 +175,7 @@ class ProjectsOnDeviceTest {
             if (control == WaveControl.Slits) {
                 rule.onNodeWithText(now.count.toString()).performClick()
             } else {
-                val label = text(if (control == WaveControl.Width) R.string.slit_width else R.string.slit_spacing)
+                val label = text(when (control) { WaveControl.Width -> R.string.slit_width; WaveControl.Colour -> R.string.colour; else -> R.string.slit_spacing })
                 rule.onNodeWithContentDescription(label).performSemanticsAction(SemanticsActions.SetProgress) { it(index.toFloat()) }
             }
             waitFor("$control") { runBlocking { app.storage.waves.load(project.progressId) }?.let { control.isSame(it, now) } == true }
