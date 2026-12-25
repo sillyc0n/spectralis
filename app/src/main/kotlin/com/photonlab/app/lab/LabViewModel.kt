@@ -2,6 +2,7 @@ package com.photonlab.app.lab
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.photonlab.learning.Overlay
 import com.photonlab.optics.Angles
 import com.photonlab.optics.Bench
 import com.photonlab.optics.LaserSource
@@ -57,7 +58,7 @@ data class LabState(
     val selectedId: String? = null,
     val viewport: Viewport = Viewport(),
     val lightOn: Boolean = true,
-    val showAngles: Boolean = false,
+    val overlay: Overlay = Overlay.None,
 ) {
     val selected: OpticalComponent? get() = selectedId?.let { bench?.get(it) }
 }
@@ -113,7 +114,7 @@ class LabViewModel(
 
     fun switchLight(on: Boolean) = _state.update { it.copy(lightOn = on) }
 
-    fun showAngles(on: Boolean) = _state.update { it.copy(showAngles = on) }
+    fun showAngles(on: Boolean) = _state.update { it.copy(overlay = if (on) Overlay.Angles else Overlay.None) }
 
     override fun select(id: String?) = _state.update { it.copy(selectedId = id) }
 

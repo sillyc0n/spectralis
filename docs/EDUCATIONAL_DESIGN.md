@@ -1,7 +1,6 @@
 # Educational design
 
-Only *Steer the beam* exists so far. It covers Discover, and shows the angles once solved. Lessons and
-assessment arrive in M3.
+The reflection chapter is implemented: five lessons, written for about age 12 and up.
 
 ## Each phenomenon has three stages
 
@@ -24,7 +23,20 @@ Observation, Explanation and Prediction are recorded separately for each concept
 
 Idealised behaviour is labelled in the app. The laboratory never draws a beam the engine didn't compute.
 
-## First sequence (M3)
+## The reflection chapter
 
-Straight-line travel → incident ray → reflected ray → surface normal → measure both angles →
-predict with the law of reflection. Normals and angle readouts fade out across the sequence.
+| Lesson | Teaches | Help on the bench |
+|---|---|---|
+| Straight lines | light travels straight | none |
+| Steer the beam | incident and reflected rays | none |
+| The normal | what angles are measured from | normal |
+| Measure the angles | angle of reflection = angle of incidence | normal and angles |
+| Predict | setting a mirror before seeing the light | none until the light is on |
+
+## How answers count
+
+- Only `ask` and `predict` steps count, each towards one competency. Progress shows those right first time.
+- A wrong answer shows the hint and allows another try; it never blocks the way.
+- Repeating a lesson can improve an answer but not worsen it. This does let a remembered answer count, which
+  new questions on review would fix.
+- No lesson is locked.

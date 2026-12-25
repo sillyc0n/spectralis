@@ -65,7 +65,7 @@ fun BenchView(
     val renderer = remember(text) { CanvasBenchRenderer(text) }
     Canvas(modifier.clipToBounds().pointerInput(actions) { benchGestures({ latest }, actions) { moving = it } }) {
         val frame = BenchFrame(
-            bench, state.selected, Projection(state.viewport, size, bench), light, state.showAngles, moving,
+            bench, state.selected, Projection(state.viewport, size, bench), light, state.overlay, moving,
             lightLevel.value, ringLevel.value,
         )
         with(renderer) { draw(frame) }

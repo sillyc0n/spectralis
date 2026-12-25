@@ -2,7 +2,7 @@
 
 ## Saved scene, version 1 (implemented)
 
-Written by `SceneCodec` in `:storage`. SI units, radians.
+Written by `SceneCodec` in `:scenes`. SI units, radians.
 
 ```json
 {
@@ -26,12 +26,36 @@ Rules:
 - Any change to the shape raises `VERSION` and adds a migration from the previous one.
 - `SceneCodecTest` keeps a literal file for every released version.
 
-## Level (planned, M3)
+## Lesson, version 1 (implemented)
 
-A level embeds a scene in the format above and adds: `id`, `chapter`, `prerequisites`,
-`learningObjectives`, `phenomena`, `mathematics`, `locked` (what the player can't change), `objectives`
-(conditions on trace results), `hints`, `explanations`, `assessment` and `mastery`.
+Files in `learning/src/main/resources/lessons`: `index.json` gives the order, `<id>.json` holds a lesson, and
+`text/<language>.json` holds its words. A lesson never contains a formula for light.
 
-Levels ship as app assets with text referenced by key for translation. A unit test will validate every
-shipped level. Levels contain no formulas for light: an objective may say "receiver-1 gets at least
-0.9 mW", never how.
+```json
+{
+  "schemaVersion": 1, "chapter": "reflection", "id": "measure", "concept": "law-of-reflection",
+  "mathematics": ["angles"], "prerequisites": ["the-normal"],
+  "steps": [
+    { "type": "do", "id": "thirty", "overlay": "angles", "scene": { "...": "a scene as above" },
+      "turnable": ["mirror"],
+      "objective": { "type": "incidence", "component": "mirror", "degrees": 30, "tolerance": 0.5 } },
+    { "type": "ask", "id": "rule", "competency": "explanation", "options": 3, "correct": 2 }
+  ]
+}
+```
+
+| Step | The player | Solved when |
+|---|---|---|
+| `read` | reads, and may play with the bench | at once |
+| `do` | changes the bench with the light on | the objective holds, and only while it holds |
+| `ask` | chooses an option | the right one is chosen |
+| `predict` | changes the bench in the dark, then switches on the light | the objective holds |
+
+- Without a `scene`, a step keeps the bench from the step before.
+- `turnable` and `movable` list what may be touched. `overlay` is `none`, `normal` or `angles`.
+- Objectives: `receives` (receiver, watts) and `incidence` (mirror, degrees, tolerance).
+- Text keys follow from the ids: `<lesson>.title`, `.about`, and `<lesson>.<step>.task`, `.done`, `.hint`, `.missed`
+  (predict), `.option.0`…
+
+Loading checks versions, references, options, prerequisites and that every text exists. Tests then play each
+lesson, so an unsolvable step can't ship.

@@ -13,7 +13,9 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.photonlab.app.lab.LabViewModel
 import com.photonlab.optics.Vec2
 import com.photonlab.storage.LoadedExperiment
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,14 +63,37 @@ class AppTest {
         rule.onNodeWithText(text(R.string.removed, text(R.string.block))).assertIsDisplayed()
     }
 
-    @Test fun theFirstExperimentCanBeSolved() {
+    @Test fun aLessonCanBePlayedToTheEndAndIsRemembered() {
+        val app = rule.activity.application as PhotonLabApplication
+        val lesson = app.lessons.lessons.first()
+        val (clear, path, aim) = lesson.steps
+        val tap = { label: String -> rule.onNodeWithText(label).performScrollTo().performClick() }
         open(R.string.campaign)
-        open(R.string.steer_title)
-        rule.onNodeWithText(text(R.string.steer_task)).assertIsDisplayed()
-        // The mirror starts at 120°; about 147° lights the receiver.
-        repeat(27) { rule.onNodeWithContentDescription(text(R.string.turn_by, "+1°")).performClick() }
-        rule.onNodeWithText(text(R.string.steer_solved)).assertIsDisplayed()
-        rule.onNodeWithText(text(R.string.start_again)).performClick()
-        rule.onNodeWithText(text(R.string.steer_task)).assertIsDisplayed()
+        tap(app.lessons.title(lesson))
+
+        rule.onNodeWithText(app.lessons.task(lesson, clear)).assertIsDisplayed()
+        rule.onNodeWithContentDescription("Optical bench", substring = true)
+            .performTouchInput { swipe(center, center + percentOffset(0f, -0.3f), 300) }
+        rule.onNodeWithText(app.lessons.done(lesson, clear)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.next_step)).performClick()
+
+        tap(app.lessons.option(lesson, path, 0))
+        rule.onNodeWithText(app.lessons.hint(lesson, path)).assertExists()
+        tap(app.lessons.option(lesson, path, 1))
+        rule.onNodeWithText(text(R.string.next_step)).performClick()
+
+        // The first guess misses; then turn the laser from 90° to 40°.
+        rule.onNodeWithText(text(R.string.switch_on)).performClick()
+        rule.onNodeWithText(app.lessons.missed(lesson, aim)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.try_again)).performClick()
+        repeat(50) { rule.onNodeWithContentDescription(text(R.string.turn_by, "−1°")).performClick() }
+        rule.onNodeWithText(text(R.string.switch_on)).performClick()
+        rule.onNodeWithText(app.lessons.done(lesson, aim)).assertIsDisplayed()
+        rule.onNodeWithText(text(R.string.finish)).performClick()
+
+        rule.onNodeWithText(text(R.string.campaign)).assertIsDisplayed()
+        rule.waitUntil(5_000) { lesson.id in runBlocking { app.storage.progress.progress.first() }.finishedLessons }
+        val answered = runBlocking { app.storage.progress.progress.first() }.answers.filter { it.lessonId == lesson.id }
+        assertEquals(setOf(path.id, aim.id), answered.map { it.stepId }.toSet())
     }
 }

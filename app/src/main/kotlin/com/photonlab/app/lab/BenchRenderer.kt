@@ -20,6 +20,7 @@ import com.photonlab.app.ui.glowingLine
 import com.photonlab.app.ui.glowingSpot
 import com.photonlab.app.ui.milliwatts
 import com.photonlab.app.ui.spectralColour
+import com.photonlab.learning.Overlay
 import com.photonlab.optics.Angles
 import com.photonlab.optics.Bench
 import com.photonlab.optics.HitKind
@@ -42,7 +43,7 @@ class BenchFrame(
     val projection: Projection,
     /** What the engine calculated, or null while the light is off. */
     val light: TraceResult?,
-    val showAngles: Boolean,
+    val overlay: Overlay,
     /** Shown only while a part is being moved, when it helps to see where parts can go. */
     val showGrid: Boolean,
     /** 0 to 1, for fading the light and the turning ring in. */
@@ -76,7 +77,7 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
         }
         frame.light?.let { light ->
             drawSpots(light, p, frame.lightLevel)
-            if (frame.showAngles) drawAngles(light, p)
+            if (frame.overlay != Overlay.None) drawNormals(light, p, withAngles = frame.overlay == Overlay.Angles)
             drawReadings(light, frame)
         }
         frame.selected?.let { drawRing(it, p, frame.ringLevel) }
@@ -175,8 +176,8 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
     /** How brightly to draw a beam. Square root, so that ones a hundred times weaker can still be seen. */
     private fun strength(s: RaySegment, brightest: Double) = sqrt(s.power / brightest).toFloat().coerceIn(0.08f, 1f)
 
-    /** The surface normal and both measured angles, at the first few reflections. */
-    private fun DrawScope.drawAngles(light: TraceResult, p: Projection) {
+    /** The surface normal, and optionally both measured angles, at the first few reflections. */
+    private fun DrawScope.drawNormals(light: TraceResult, p: Projection, withAngles: Boolean) {
         for (s in light.segments.filter { it.hit?.kind == HitKind.Reflected }.take(MAX_ANGLES)) {
             val hit = s.hit ?: continue
             val outgoing = hit.outgoing ?: continue
@@ -185,7 +186,7 @@ class CanvasBenchRenderer(private val text: TextMeasurer) : BenchRenderer {
             val normal = hit.normal.angle
             // Separate strokes: a dash path effect came out solid on some GPUs.
             for (i in 0 until 8) drawLine(LabColours.Text, along(normal, i * 9f), along(normal, i * 9f + 5f), 1.dp.toPx())
-            for ((ray, size) in listOf(-s.direction to hit.incidenceAngle, outgoing to hit.reflectionAngle!!)) {
+            if (withAngles) for ((ray, size) in listOf(-s.direction to hit.incidenceAngle, outgoing to hit.reflectionAngle!!)) {
                 val turn = atan2(hit.normal cross ray, hit.normal dot ray)
                 val radius = 28.dp.toPx()
                 drawArc(

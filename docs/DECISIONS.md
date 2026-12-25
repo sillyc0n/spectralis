@@ -1,7 +1,7 @@
 # Decisions
 
-**1. Three modules, not thirteen.** Only two rules need compiler enforcement today: physics knows nothing
-of Android, and storage knows nothing of UI. More modules would cost build time and enforce nothing new.
+**1. Few modules, not thirteen.** Three rules need compiler enforcement: physics knows nothing of lessons or
+Android, lessons know nothing of Android, and storage knows nothing of UI. More modules would cost build time and enforce nothing new.
 
 **2. Compose Canvas for the bench.** It is a 2D scene of a few hundred lines. OpenGL ES would add shaders,
 context loss and text rendering for no visible gain. `BenchRenderer` keeps it replaceable. *Revisit if* a
@@ -40,3 +40,11 @@ shows only while a part is being moved. Screen readers get turning as actions on
 **13. Realistic drawing, honest light.** Parts are shaded and shadowed under one fixed room light, but each outline is
 exactly the housing that blocks light. Bloom and landing spots are decoration on traced beams and add no paths.
 Everything is drawn with gradients, so there are no image files and it stays sharp at any zoom.
+
+**14. Lesson files are Java resources in `:learning`,** not Android assets, so plain unit tests play exactly the files
+that ship.
+
+**15. Predictions are made in the dark.** Otherwise "predict" is just steering by eye. After a miss the bench is
+locked until the player goes back into the dark.
+
+**16. Database version 2** adds progress by automatic migration; a device test starts from a real version 1 file.

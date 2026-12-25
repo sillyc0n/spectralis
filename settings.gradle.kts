@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "photon-lab"
 
-include(":optics", ":storage", ":app")
+include(":optics", ":scenes", ":learning", ":storage", ":app")

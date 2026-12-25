@@ -2,9 +2,8 @@
 
 *Learn to control light.* An offline Android optics laboratory and puzzle game.
 
-**Status: Milestone 2.** Arrange lasers, mirrors, receivers and blocks on an optical bench and watch
-where the light goes, calculated by a tested ray tracer. The first experiment, *Steer the beam*, is under
-Campaign. See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Status: Milestone 3.** Five short lessons lead from "light travels straight" to predicting reflections, and
+an open laboratory lets you build your own setups. All light is calculated by a tested ray tracer. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Build
 

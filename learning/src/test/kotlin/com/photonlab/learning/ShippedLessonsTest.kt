@@ -1,0 +1,103 @@
+package com.photonlab.learning
+
+import com.photonlab.optics.Angles
+import com.photonlab.optics.HitKind
+import com.photonlab.optics.Vec2
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.abs
+
+/** Plays the lessons that ship with the app. */
+class ShippedLessonsTest {
+    private val catalog = LessonCatalog.load("en")
+
+    /** Whole-degree settings of the turnable part that solve this step, as a player could reach them. */
+    private fun solutions(s: LessonSession): List<Int> {
+        val id = s.step.turnable.single()
+        return (0 until 360).filter { s.turn(id, Angles.toRadians(it.toDouble())).switchLightOn().phase == Phase.Solved }
+    }
+
+    private fun solve(s: LessonSession): LessonSession = when (val step = s.step) {
+        is Step.Read -> s
+        is Step.Ask -> s.choose(step.correct)
+        is Step.Do, is Step.Predict ->
+            if (step.turnable.isEmpty()) s.move(step.movable.single(), Vec2(0.0, 0.15))
+            else s.turn(step.turnable.single(), Angles.toRadians(solutions(s).let { it[it.size / 2] }.toDouble())).switchLightOn()
+    }
+
+    @Test fun `every lesson can be finished and nothing is solved at the start`() {
+        assertEquals(5, catalog.lessons.size)
+        for (lesson in catalog.lessons) {
+            var s = LessonSession.start(lesson)
+            while (true) {
+                val where = "${lesson.id}.${s.step.id}"
+                if (s.step !is Step.Read) assertFalse(where, s.canContinue)
+                val step = s.step
+                if (step is Step.Do) assertFalse("$where is already solved", step.objective.isMet(s.light!!))
+                if (step is Step.Predict) assertEquals(where, Phase.Missed, s.switchLightOn().phase)
+                val solved = solve(s)
+                assertTrue("$where can't be solved", solved.canContinue)
+                assertEquals(where, step.shows != null, solved.evidence != null)
+                s = solved.next() ?: break
+            }
+            assertTrue(s.isLastStep)
+        }
+    }
+
+    @Test fun `turning steps are precise enough to teach but wide enough to hit`() {
+        for (lesson in catalog.lessons) {
+            var s: LessonSession? = LessonSession.start(lesson)
+            while (s != null) {
+                val step = s.step
+                if ((step is Step.Do || step is Step.Predict) && step.turnable.isNotEmpty()) {
+                    val found = solutions(s)
+                    assertTrue("${lesson.id}.${step.id}: $found", found.size in 1..8)
+                }
+                s = solve(s).next()
+            }
+        }
+    }
+
+    /** The lesson says "half the angle between the rays", so exactly that must work. */
+    @Test fun `predictions are solved by the arithmetic the text teaches`() {
+        var s = LessonSession.start(catalog["predict"]!!)
+        for ((apart, sign) in listOf(90 to -1, 50 to -1, 120 to 1)) {
+            assertEquals(180.0, Angles.toDegrees(s.bench["mirror"]!!.pose.rotation), 1e-6)
+            val solved = s.turn("mirror", Angles.toRadians(180.0 + sign * apart / 2.0)).switchLightOn()
+            assertEquals("$apart", Phase.Solved, solved.phase)
+            val hit = solved.light!!.segments.first().hit!!
+            assertEquals(apart / 2.0, Angles.toDegrees(hit.incidenceAngle), 1e-6)
+            assertEquals(HitKind.Detected, solved.light!!.segments.last().hit?.kind)
+            s = solved.next() ?: return
+        }
+    }
+
+    @Test fun `each competency is assessed`() {
+        val counts = catalog.lessons.flatMap { it.steps }.mapNotNull { it.shows }.groupingBy { it }.eachCount()
+        for (c in Competency.entries) assertTrue("$c: $counts", (counts[c] ?: 0) >= 2)
+    }
+
+    @Test fun `there is no text that nothing uses`() {
+        val text = LessonCatalog::class.java.getResource("/lessons/text/en.json")!!.readText()
+        val steps = catalog.lessons.flatMap { l -> l.steps.map { "${l.id}.${it.id}" } }
+        val keys = Regex("\"([^\"]+)\":").findAll(text).map { it.groupValues[1] }.toList()
+        for (key in keys) {
+            val owner = key.substringBeforeLast('.').removeSuffix(".option")
+            assertTrue(key, owner in steps || catalog[owner] != null)
+        }
+        assertTrue(abs(keys.size) > 50)
+    }
+
+    @Test fun `an unknown language falls back to English`() =
+        assertEquals("Straight lines", LessonCatalog.load("xx").run { title(lessons[0]) })
+
+    @Test fun `the last step has no next`() {
+        var s = LessonSession.start(catalog["straight-lines"]!!)
+        assertNull("unsolved", s.next())
+        while (!s.isLastStep) s = solve(s).next()!!
+        assertNull(solve(s).next())
+    }
+}

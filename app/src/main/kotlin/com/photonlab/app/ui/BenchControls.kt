@@ -33,18 +33,18 @@ fun BenchLayout(bench: @Composable (Modifier) -> Unit, panel: @Composable (Modif
             // A fixed height keeps the bench still when the panel's content changes.
             Column {
                 bench(Modifier.weight(1f).fillMaxWidth())
-                panel(Modifier.height(176.dp).fillMaxWidth())
+                panel(Modifier.height(256.dp).fillMaxWidth())
             }
         }
     }
 
-/** Fine control over an angle that is mainly set by dragging. [step] is in degrees. */
+/** Fine control over a part that is mainly turned by dragging. [step] is in degrees. */
 @Composable
-fun AngleStepper(radians: Double, step: Double, onTurn: (Double) -> Unit) =
+fun AngleStepper(label: String, radians: Double, showValue: Boolean, step: Double, onTurn: (Double) -> Unit) =
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(R.string.angle), Modifier.weight(1f), color = LabColours.Quiet)
+        Text(label, Modifier.weight(1f), color = LabColours.Quiet)
         StepButton("−", step, -step, onTurn)
-        Text(degrees(radians), Modifier.width(84.dp), style = Readout, textAlign = TextAlign.Center)
+        Text(if (showValue) degrees(radians) else "", Modifier.width(if (showValue) 84.dp else 12.dp), style = Readout, textAlign = TextAlign.Center)
         StepButton("+", step, step, onTurn)
     }
 

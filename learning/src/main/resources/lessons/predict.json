@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 1,
+  "chapter": "reflection",
+  "id": "predict",
+  "concept": "law-of-reflection",
+  "mathematics": [
+    "angles",
+    "division"
+  ],
+  "prerequisites": [
+    "measure"
+  ],
+  "steps": [
+    {
+      "type": "predict",
+      "id": "ninety",
+      "competency": "prediction",
+      "objective": {
+        "type": "receives",
+        "receiver": "receiver",
+        "atLeast": 0.0009
+      },
+      "overlay": "angles",
+      "scene": {
+        "schemaVersion": 1,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": -0.1,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "planeMirror",
+            "id": "mirror",
+            "x": 0.1,
+            "y": -0.1,
+            "rotation": 3.1415926536,
+            "length": 0.09,
+            "reflectance": 1.0
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.1,
+            "y": 0.2,
+            "rotation": 4.7123889804,
+            "aperture": 0.03
+          }
+        ]
+      },
+      "turnable": [
+        "mirror"
+      ]
+    },
+    {
+      "type": "predict",
+      "id": "fifty",
+      "competency": "prediction",
+      "objective": {
+        "type": "receives",
+        "receiver": "receiver",
+        "atLeast": 0.0009
+      },
+      "overlay": "angles",
+      "scene": {
+        "schemaVersion": 1,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": -0.1,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "planeMirror",
+            "id": "mirror",
+            "x": 0.1,
+            "y": -0.1,
+            "rotation": 3.1415926536,
+            "length": 0.09,
+            "reflectance": 1.0
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": -0.1121,
+            "y": 0.1528,
+            "rotation": 5.4105206812,
+            "aperture": 0.03
+          }
+        ]
+      },
+      "turnable": [
+        "mirror"
+      ]
+    },
+    {
+      "type": "predict",
+      "id": "one-twenty",
+      "competency": "prediction",
+      "objective": {
+        "type": "receives",
+        "receiver": "receiver",
+        "atLeast": 0.0009
+      },
+      "overlay": "angles",
+      "scene": {
+        "schemaVersion": 1,
+        "width": 0.6,
+        "height": 0.6,
+        "components": [
+          {
+            "type": "laser",
+            "id": "laser",
+            "x": -0.2,
+            "y": 0.15,
+            "rotation": 0.0,
+            "vacuumWavelength": 5.89e-07,
+            "power": 0.001
+          },
+          {
+            "type": "planeMirror",
+            "id": "mirror",
+            "x": 0.05,
+            "y": 0.15,
+            "rotation": 3.1415926536,
+            "length": 0.09,
+            "reflectance": 1.0
+          },
+          {
+            "type": "receiver",
+            "id": "receiver",
+            "x": 0.2,
+            "y": -0.1098,
+            "rotation": 2.0943951024,
+            "aperture": 0.03
+          }
+        ]
+      },
+      "turnable": [
+        "mirror"
+      ]
+    }
+  ]
+}

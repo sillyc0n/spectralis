@@ -11,14 +11,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.photonlab.app.lab.LabScreen
 import com.photonlab.app.lab.LabViewModel
-import com.photonlab.app.experiment.SteerScreen
-import com.photonlab.app.experiment.SteerViewModel
-import com.photonlab.app.ui.CampaignScreen
+import com.photonlab.app.lesson.CampaignScreen
+import com.photonlab.app.lesson.LessonScreen
+import com.photonlab.app.lesson.LessonViewModel
+import com.photonlab.app.lesson.ProgressScreen
 import com.photonlab.app.ui.EmptySectionScreen
 import com.photonlab.app.ui.MainMenuScreen
 import com.photonlab.app.ui.SettingsScreen
 import com.photonlab.optics.Wavelength
 import com.photonlab.storage.LabSettings
+import com.photonlab.storage.Progress
 import kotlinx.coroutines.launch
 
 /** The main sections. Each takes its colour from a visible helium emission line (wavelength in air). */
@@ -31,7 +33,7 @@ enum class Section(@StringRes val title: Int, @StringRes val about: Int, val lin
 }
 
 private const val MENU = "Menu"
-private const val STEER = "Experiment/Steer"
+private const val LESSON = "Lesson"
 
 @Composable
 fun PhotonLabNavigation(app: PhotonLabApplication) {
@@ -43,16 +45,20 @@ fun PhotonLabNavigation(app: PhotonLabApplication) {
     NavHost(nav, startDestination = MENU) {
         composable(MENU) { MainMenuScreen(open) }
         composable(Section.Campaign.name) {
-            CampaignScreen({ nav.navigate(STEER) { launchSingleTop = true } }, back)
+            val progress by app.storage.progress.progress.collectAsState(initial = null as Progress?)
+            CampaignScreen(app.lessons, progress, { nav.navigate("$LESSON/${it.id}") { launchSingleTop = true } }, back)
         }
-        composable(STEER) {
-            SteerScreen(viewModel { SteerViewModel() }) { nav.popBackStack(Section.Campaign.name, inclusive = false) }
+        composable("$LESSON/{id}") { entry ->
+            val lesson = app.lessons[entry.arguments?.getString("id").orEmpty()] ?: return@composable
+            val model = viewModel { LessonViewModel(lesson, app.storage.progress, app.scope) }
+            LessonScreen(app.lessons, model) { nav.popBackStack(Section.Campaign.name, inclusive = false) }
         }
         composable(Section.Engineering.name) {
             EmptySectionScreen(Section.Engineering, R.string.engineering_empty, back) { open(Section.Laboratory) }
         }
         composable(Section.Progress.name) {
-            EmptySectionScreen(Section.Progress, R.string.progress_empty, back) { open(Section.Laboratory) }
+            val progress by app.storage.progress.progress.collectAsState(initial = null as Progress?)
+            ProgressScreen(app.lessons, progress, back)
         }
         composable(Section.Laboratory.name) {
             val model = viewModel {

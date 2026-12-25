@@ -1,4 +1,4 @@
-package com.photonlab.storage
+package com.photonlab.scenes
 
 import com.photonlab.optics.Bench
 import com.photonlab.optics.LaserSource

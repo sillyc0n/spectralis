@@ -1,4 +1,4 @@
-package com.photonlab.storage
+package com.photonlab.scenes
 
 import com.photonlab.optics.Bench
 import com.photonlab.optics.LaserSource
@@ -12,6 +12,7 @@ import com.photonlab.optics.Wavelength
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -38,7 +39,13 @@ object SceneCodec {
 
     /** @throws UnreadableSceneException if [text] is not a valid scene this version understands. */
     fun decode(text: String): Bench = try {
-        val root = json.parseToJsonElement(text)
+        decode(json.parseToJsonElement(text))
+    } catch (e: IllegalArgumentException) {
+        throw UnreadableSceneException("Not JSON", e)
+    }
+
+    /** For a scene embedded in a larger document, such as a lesson. */
+    fun decode(root: JsonElement): Bench = try {
         val version = root.jsonObject.getValue("schemaVersion").jsonPrimitive.int
         // When VERSION rises, migrate `root` step by step here before decoding it.
         if (version != VERSION) throw UnreadableSceneException("Unsupported scene version $version")

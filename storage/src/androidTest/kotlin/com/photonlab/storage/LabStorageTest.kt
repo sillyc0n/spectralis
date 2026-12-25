@@ -1,6 +1,7 @@
 package com.photonlab.storage
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,6 +40,42 @@ class LabStorageTest {
         LabStorage(open()).run {
             assertEquals(LoadedExperiment.Found(bench), experiments.load("lab"))
             assertEquals(LabSettings(snapToHoles = false), settings.settings.first())
+            close()
+        }
+    }
+
+    @Test fun repeatingALessonCanOnlyImproveAnAnswer() = runBlocking {
+        LabStorage(open()).run {
+            assertEquals(Progress(), progress.progress.first())
+            progress.recordAnswer(Answer("l", "s", firstTry = false))
+            assertEquals(listOf(Answer("l", "s", false)), progress.progress.first().answers)
+            progress.recordAnswer(Answer("l", "s", firstTry = true))
+            progress.recordAnswer(Answer("l", "s", firstTry = false))
+            progress.finishLesson("l")
+            close()
+        }
+        LabStorage(open()).run {
+            assertEquals(Progress(setOf("l"), listOf(Answer("l", "s", true))), progress.progress.first())
+            close()
+        }
+    }
+
+    /** What a phone running the first released database looks like. */
+    @Test fun version1DataSurvivesTheUpgrade() = runBlocking {
+        val path = context.getDatabasePath(name).apply { parentFile?.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(path, null).use { db ->
+            db.execSQL("CREATE TABLE experiments (id TEXT NOT NULL, scene TEXT NOT NULL, updatedAtMillis INTEGER NOT NULL, PRIMARY KEY(id))")
+            db.execSQL("CREATE TABLE settings (name TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY(name))")
+            db.execSQL("INSERT INTO settings VALUES ('snapToHoles', 'false')")
+            db.execSQL(
+                "INSERT INTO experiments VALUES ('lab', '{\"schemaVersion\":1,\"width\":0.6,\"height\":0.6,\"components\":[]}', 1)",
+            )
+            db.version = 1
+        }
+        LabStorage(open()).run {
+            assertEquals(LoadedExperiment.Found(Bench()), experiments.load("lab"))
+            assertEquals(LabSettings(snapToHoles = false), settings.settings.first())
+            assertEquals(Progress(), progress.progress.first())
             close()
         }
     }

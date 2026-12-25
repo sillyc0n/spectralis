@@ -64,6 +64,7 @@ import com.photonlab.app.ui.Readout
 import com.photonlab.app.ui.TopBar
 import com.photonlab.app.ui.degrees
 import com.photonlab.app.ui.spectralColour
+import com.photonlab.learning.Overlay
 import com.photonlab.optics.Bench
 import com.photonlab.optics.LaserSource
 import com.photonlab.optics.Obstacle
@@ -75,7 +76,7 @@ import com.photonlab.optics.Wavelength
 import com.photonlab.optics.trace
 import kotlin.math.round
 
-private val PartKind.label: Int
+val PartKind.label: Int
     @StringRes get() = when (this) {
         PartKind.Laser -> R.string.laser
         PartKind.Mirror -> R.string.mirror
@@ -137,7 +138,8 @@ private fun MoreMenu(state: LabState, model: LabViewModel, showData: Boolean, on
         @Composable
         fun item(@StringRes label: Int, action: () -> Unit) =
             DropdownMenuItem({ Text(stringResource(label)) }, { open = false; action() })
-        item(if (state.showAngles) R.string.hide_angles else R.string.show_angles) { model.showAngles(!state.showAngles) }
+        val angles = state.overlay == Overlay.Angles
+        item(if (angles) R.string.hide_angles else R.string.show_angles) { model.showAngles(!angles) }
         item(R.string.fit) { model.look(Viewport()) }
         item(if (state.lightOn) R.string.light_off else R.string.light_on) { model.switchLight(!state.lightOn) }
         item(R.string.reset) { model.reset() }

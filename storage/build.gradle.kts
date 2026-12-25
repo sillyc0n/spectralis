@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
 }
@@ -26,13 +25,12 @@ room { schemaDirectory("$projectDir/schemas") }
 
 dependencies {
     api(project(":optics"))
+    implementation(project(":scenes"))
     api(libs.coroutines.core)
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)
-    implementation(libs.serialization.json)
     ksp(libs.room.compiler)
 
-    testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.test.ext)
     androidTestImplementation(libs.androidx.test.runner)
 }

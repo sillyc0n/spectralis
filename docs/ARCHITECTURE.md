@@ -5,10 +5,12 @@
 | Module | Contains | May depend on |
 |---|---|---|
 | `:optics` | Geometry, units, components, the bench, the ray tracer. Pure Kotlin. | nothing |
-| `:storage` | Room database, versioned scene JSON, settings | `:optics` |
-| `:app` | Compose UI, navigation, bench renderer, wiring | both |
+| `:scenes` | Versioned JSON for benches. Pure Kotlin. | `:optics` |
+| `:learning` | Lesson format, lesson files, objectives, lesson rules. Pure Kotlin. | `:optics`, `:scenes` |
+| `:storage` | Room database: benches, settings, progress | `:optics`, `:scenes` |
+| `:app` | Compose UI, navigation, bench renderer, wiring | all but `:scenes` |
 
-Planned: `:learning` (levels, puzzle rules, education; pure Kotlin) in M3 and `:waves` in M8.
+Planned: `:waves` in M8.
 
 The brief's other logical modules start as packages. Split one out when a second consumer appears or
 a dependency rule needs the compiler to enforce it.
@@ -17,8 +19,8 @@ a dependency rule needs the compiler to enforce it.
 
 1. **Physics** lives in `:optics` only. It cannot reference Android, puzzles or lessons.
 2. **Components** describe geometry and material. They never decide where light goes.
-3. **Puzzle rules** will read simulation results. They never compute optics.
-4. **Lessons** are data.
+3. **Objectives** read simulation results. They never compute optics.
+4. **Lessons** are data files. `LessonSession` holds the rules for playing them and knows nothing of Android.
 5. **Rendering** reads a bench and draws it. `spectralColour` is display only.
 6. **Screens** hold no domain logic; `LabViewModel` owns edits, selection and saving.
 
@@ -31,7 +33,7 @@ touch → BenchView → LabViewModel edit → new immutable Bench → trace(benc
                                               └→ autosave after 400 ms, and on stop
 ```
 
-- `BenchView` calls a `BenchActions`, so each mode decides what may be touched. *Steer the beam* allows only turning.
+- `BenchView` calls a `BenchActions`, so each mode decides what may be touched. Lessons take this from the step.
 - `Projection` is the only place metres (y up) and pixels (y down) are converted.
 - One finger moves or turns a part, or pans. Once a second finger lands, that gesture only moves the view.
 - A layout that can't be read is copied to a separate row before the starting layout replaces it.
@@ -39,6 +41,7 @@ touch → BenchView → LabViewModel edit → new immutable Bench → trace(benc
 ## Tests
 
 - `optics/src/test`: geometry and scientific correctness. No Android.
-- `storage/src/test`: scene format, including a literal version 1 file.
+- `scenes/src/test`: scene format, including a literal version 1 file.
+- `learning/src/test`: plays every shipped lesson to the end and rejects faulty files.
 - `app/src/test`: view model and projection.
-- `*/src/androidTest`: database and end-to-end interface, on a device.
+- `*/src/androidTest`: database, upgrades from version 1, and end-to-end interface, on a device.

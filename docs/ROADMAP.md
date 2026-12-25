@@ -3,7 +3,7 @@
 - [x] **M1 Foundation:** project, menu, interactive bench, theme, persistence, tests
   - [x] Installs and launches on a physical device (Xiaomi, Android 14)
 - [x] **M2 First simulation:** ray tracer, reflection, beams, receiver readings, angle overlay; turn a mirror to hit a target
-- [ ] **M3 First lessons:** `:learning` module, level format, the reflection sequence
+- [x] **M3 First lessons:** `:learning` module, lesson format, five reflection lessons, saved progress
 - [ ] **M4 Refraction:** transparent blocks, Snell, Fresnel, total internal reflection
 - [ ] **M5 Dispersion:** Sellmeier glasses, prism
 - [ ] **M6 Campaign:** chapters, progress, hints, assessment
@@ -14,8 +14,9 @@
 
 - The simulation is steady state, so "run and pause" is a light switch in the ⋮ menu. Real pausing needs time, which
   waves bring in M8.
-- *Steer the beam* is hand-written and doesn't record completion. M3 moves it to the level format.
-- Frame rate hasn't been measured on a real phone.
+- Moving a part by drag has no equivalent for screen readers; turning does. *Straight lines* needs it.
+- Lessons are in English only. Diffuse reflection and curved mirrors, from the brief's chapter 2, are not covered.
+- Drawing is slow on the Android 9 emulator (about 60 ms a frame). A real phone looked fine in a short sample.
 
 ## Open questions
 

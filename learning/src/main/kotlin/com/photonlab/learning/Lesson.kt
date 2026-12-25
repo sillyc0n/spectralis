@@ -1,0 +1,107 @@
+package com.photonlab.learning
+
+import com.photonlab.optics.Angles
+import com.photonlab.optics.Bench
+import com.photonlab.optics.HitKind
+import com.photonlab.optics.TraceResult
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlin.math.abs
+
+/** Three separate things a player can show. Solving a "do" step shows none of them. */
+@Serializable
+enum class Competency {
+    /** Say what happened. */
+    @SerialName("observation") Observation,
+
+    /** Say why it happened. */
+    @SerialName("explanation") Explanation,
+
+    /** Say what will happen, before seeing it. */
+    @SerialName("prediction") Prediction,
+}
+
+/** How much help is drawn on the bench at each reflection. */
+@Serializable
+enum class Overlay {
+    @SerialName("none") None,
+    @SerialName("normal") Normal,
+    @SerialName("angles") Angles,
+}
+
+/** A condition on what the simulation found. It reads results and never works out any optics itself. */
+@Serializable
+sealed interface Objective {
+    fun isMet(light: TraceResult): Boolean
+
+    /** [receiver] collects at least [atLeast] watts. */
+    @Serializable
+    @SerialName("receives")
+    data class Receives(val receiver: String, val atLeast: Double) : Objective {
+        override fun isMet(light: TraceResult) = (light.received[receiver] ?: 0.0) >= atLeast
+    }
+
+    /** Light reflects from [component] with this angle of incidence. */
+    @Serializable
+    @SerialName("incidence")
+    data class Incidence(val component: String, val degrees: Double, val tolerance: Double) : Objective {
+        override fun isMet(light: TraceResult): Boolean {
+            val hit = light.segments.firstNotNullOfOrNull { s ->
+                s.hit?.takeIf { it.componentId == component && it.kind == HitKind.Reflected }
+            } ?: return false
+            return abs(Angles.toDegrees(hit.incidenceAngle) - degrees) <= tolerance
+        }
+    }
+}
+
+sealed interface Step {
+    val id: String
+
+    /** The bench this step starts from; null keeps the one from the step before. */
+    val scene: Bench?
+    val overlay: Overlay
+    val turnable: List<String>
+    val movable: List<String>
+
+    data class Read(
+        override val id: String, override val scene: Bench?, override val overlay: Overlay,
+        override val turnable: List<String>, override val movable: List<String>,
+    ) : Step
+
+    /** Reach [objective] with the light on. */
+    data class Do(
+        override val id: String, override val scene: Bench?, override val overlay: Overlay,
+        override val turnable: List<String>, override val movable: List<String>,
+        val objective: Objective,
+    ) : Step
+
+    data class Ask(
+        override val id: String, override val scene: Bench?, override val overlay: Overlay,
+        override val turnable: List<String>, override val movable: List<String>,
+        val competency: Competency, val options: Int, val correct: Int,
+    ) : Step
+
+    /** Set the bench up in the dark, then switch on the light to see whether [objective] is met. */
+    data class Predict(
+        override val id: String, override val scene: Bench?, override val overlay: Overlay,
+        override val turnable: List<String>, override val movable: List<String>,
+        val competency: Competency, val objective: Objective,
+    ) : Step
+}
+
+/** What answering this step correctly shows, if anything. */
+val Step.shows: Competency?
+    get() = when (this) {
+        is Step.Ask -> competency
+        is Step.Predict -> competency
+        is Step.Do, is Step.Read -> null
+    }
+
+data class Lesson(
+    val id: String,
+    val chapter: String,
+    val concept: String,
+    val mathematics: List<String>,
+    val prerequisites: List<String>,
+    val steps: List<Step>,
+)

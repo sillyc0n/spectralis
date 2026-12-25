@@ -38,6 +38,7 @@ android {
 
 dependencies {
     implementation(project(":optics"))
+    implementation(project(":learning"))
     implementation(project(":storage"))
     implementation(platform(libs.compose.bom))
     implementation(libs.compose.ui)

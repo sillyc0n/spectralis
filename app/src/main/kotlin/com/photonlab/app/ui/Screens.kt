@@ -2,7 +2,6 @@ package com.photonlab.app.ui
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,6 +120,10 @@ private fun MenuRow(section: Section, onOpen: (Section) -> Unit) = Row(
 
 @Composable
 fun TopBar(@StringRes title: Int, onBack: () -> Unit, actions: @Composable () -> Unit = {}) =
+    TopBar(stringResource(title), onBack, actions)
+
+@Composable
+fun TopBar(title: String, onBack: () -> Unit, actions: @Composable () -> Unit = {}) =
     Row(Modifier.fillMaxWidth().padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
         val back = stringResource(R.string.back)
         IconButton(onBack, Modifier.semantics { contentDescription = back }) {
@@ -133,7 +136,7 @@ fun TopBar(@StringRes title: Int, onBack: () -> Unit, actions: @Composable () ->
             }
         }
         Text(
-            stringResource(title),
+            title,
             Modifier.weight(1f).padding(horizontal = 8.dp).semantics { heading() },
             style = MaterialTheme.typography.titleLarge,
         )
@@ -141,7 +144,7 @@ fun TopBar(@StringRes title: Int, onBack: () -> Unit, actions: @Composable () ->
     }
 
 @Composable
-private fun SectionPage(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) =
+fun SectionPage(@StringRes title: Int, onBack: () -> Unit, content: @Composable () -> Unit) =
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.safeDrawingPadding()) {
             TopBar(title, onBack)
@@ -150,19 +153,6 @@ private fun SectionPage(@StringRes title: Int, onBack: () -> Unit, content: @Com
             }
         }
     }
-
-@Composable
-fun CampaignScreen(onOpenExperiment: () -> Unit, onBack: () -> Unit) = SectionPage(R.string.campaign, onBack) {
-    Column(
-        Modifier.fillMaxWidth().background(LabColours.Panel)
-            .clickable(role = Role.Button, onClick = onOpenExperiment).padding(20.dp),
-    ) {
-        Text(stringResource(R.string.steer_title), style = MaterialTheme.typography.titleLarge)
-        Text(stringResource(R.string.steer_about), color = LabColours.Quiet)
-    }
-    Spacer(Modifier.height(24.dp))
-    Text(stringResource(R.string.campaign_empty), color = LabColours.Quiet)
-}
 
 /** For sections with no content yet. Says so plainly and offers something that works. */
 @Composable
